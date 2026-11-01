@@ -1,0 +1,116 @@
+# Weft
+
+Paste a product link, take a photo of the care label, or type what it says (`60% cotton, 40% polyester`). Weft gives the item an A–E sustainability grade, shows what's driving it, and suggests specific lower-impact products to buy instead.
+
+**Live demo:** _add your URL here after deploying_
+
+![Screenshot of Weft](docs/screenshot.png)
+
+## Why I built it
+
+Clothing labels tell you exactly what a garment is made of, but almost nobody knows what "class E cotton" or "a polyester–cotton blend" means for the planet. Brand ratings exist, but they're about the company, not the jacket in your hand. Weft combines both: the fibres you can see on the label, and how openly the brand reports on its supply chain.
+
+## Design
+
+Weft is styled like a fashion magazine issue: a full-width Bodoni masthead, a tilted cover that stars whatever piece is being checked (its product photo when there's a link, otherwise a flat-lay illustration), a scrolling ticker of fibre scores, and editorial sections: The Fitting Room, The Lookbook, The Fibre Edit and Who's Telling? Black and white with one saffron accent, in light and dark mode.
+
+When there's no product photo, the app draws one: the garment's silhouette (tee, jeans, coat, dress…) cut from a woven pattern that matches its main fibre (twill for denim, plain weave for linen, knit for wool, satin sheen for synthetics), on a colour-block backdrop.
+
+The name lives in `src/site.ts` (and the `<title>` in `index.html`), so renaming the site is a two-line change. The masthead is sized for a short name; for a longer one, lower the `font-size` clamp on `.masthead` and `.footer-mark` in `src/styles.css`.
+
+## Features
+
+- **Read a care-label photo.** OCR runs in the browser with Tesseract.js, so the photo never leaves the device. A tested extractor picks the composition out of messy, multilingual label text (keeping only lines with a percentage and a known fibre, dropping translations and fixing common OCR slips like `1OO%`), then shows it for the user to check.
+- **Read a product link.** A small serverless function fetches the shop's page and pulls out the product name, brand, photo and composition from schema.org data, visible text or embedded page data, in that order. It's hardened against SSRF (see below).
+- **Lower-impact picks.** Real products from brands rated Good or Great, matched by garment type and scored with the same engine, shown only when they beat your item.
+- **Label parser** that reads the formats real labels use: percent-first or name-first, decimal commas, trade names (Tencel, Econyl, Lycra), multi-part labels (`Shell: … Lining: …`) and bare fibre names. Unknown fibres are left out and flagged rather than guessed.
+- **Transparent scoring** with every number in two plain data files, so anyone can audit or change the method.
+- **Energy-label style grade** with a per-fibre breakdown, the fibre dragging the score down most, and a suggested swap.
+- **Brand comparison** of 11 major brands by supply-chain transparency, with sources linked on every row.
+- Responsive, keyboard accessible, light and dark mode. No backend and no tracking.
+
+## How the score works
+
+```
+fibre score = Σ (fibre impact score × share of garment) − blend penalty
+total       = 0.7 × fibre score + 0.3 × brand transparency      (fibre score only if no brand)
+```
+
+| Part | Source | Notes |
+| --- | --- | --- |
+| Fibre impact (0–100) | [MADE-BY Environmental Benchmark for Fibres](https://goodonyou.eco/made-by-environmental-benchmark-for-fibres) classes A–E | Fibres outside the benchmark (elastane, silk, cashmere, PU) are marked as estimates. Recycled synthetics are Class A but placed below recycled natural fibres because they still shed microplastics. |
+| Blend penalty (−5) | Design choice | Applied when synthetic and non-synthetic fibres are each ≥ 5%, since blends are very hard to recycle. |
+| Brand transparency (0–100) | [Fashion Transparency Index 2023](https://www.fashionrevolution.org/fashion-transparency-index/), Fashion Revolution | Points out of 250, converted to a percentage. The 2023 edition is the latest full one; 2024–25 were climate-only specials. |
+| Good On You rating | [Good On You directory](https://directory.goodonyou.eco/) | Shown for context and linked, **not** used in the score, because ratings change and the data is theirs. |
+
+Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35, E < 35.
+
+### Lower-impact picks
+
+Product photos for the picks aren't stored in the repo. The deployed site looks each one up from its product page through `/api/product` (cached for an hour) and shows the illustration until it loads, or if the shop blocks other sites from showing its images. To pin a photo, add an `image` URL to the pick in `src/data/alternatives.ts`.
+
+`src/data/alternatives.ts` holds 11 hand-picked products across 8 garment types (from Pure Waste, Armedangels, MUD Jeans, Nudie Jeans and Patagonia). Each composition was copied from the product's own page and each link checked in October 2026. Picks are compared on fibre score only, because most small brands aren't in the Fashion Transparency Index. Products sell out, so re-check the list every few months; a test fails if any pick's composition stops parsing cleanly.
+
+### Product links and security
+
+Fetching any URL a user types is a classic server-side request forgery risk. `server/readProduct.ts`:
+
+- allows only `http`/`https` on default ports, with no credentials in the URL;
+- resolves the hostname and refuses private, loopback, link-local, carrier-NAT and cloud-metadata addresses;
+- follows at most 4 redirects, re-checking each hop;
+- stops after 8 seconds or 3 MB and only accepts HTML;
+- sends an honest user agent and reads one page per request.
+
+Known gap: the DNS check and the request resolve separately, so DNS rebinding isn't fully closed. Many big stores block automated requests; when that happens the app says so and asks the user to paste the composition.
+
+**Limitations.** Transparency measures disclosure, not good practice, which is why it only carries 30%. The score can't see durability, dyes, finishing, transport or conditions at a specific factory. It's a quick comparison tool, not a verdict.
+
+## Tech
+
+React 19 + TypeScript, built with Vite, tested with Vitest, OCR with Tesseract.js (lazy-loaded so it adds nothing to the first page load), one Vercel Function for product links. Parsing, scoring, extraction, image and swatch selection and the URL safety checks are plain functions separate from the UI, covered by 61 unit tests.
+
+```
+api/product.ts      Vercel Function: GET /api/product?url=…
+server/             readProduct.ts (safe fetching) + tests
+src/
+  data/             materials.ts, brands.ts, alternatives.ts
+  lib/              parseComposition, score, extractComposition, productPage, alternatives, ocr (+ tests)
+  components/       Nav, Hero, Ticker, LabelInput, ProductLinkReader, PhotoReader, ResultPanel, Alternatives,
+                    Lookbook, FibreEdit, BrandIndex, Methodology, ProductImage, Garment, Swatch, RotatingBadge
+  site.ts           the site's name and issue line
+```
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) 20 or newer.
+
+```bash
+npm install
+npm run dev      # start at http://localhost:5173 (product links work here too)
+npm test         # run the unit tests
+npm run build    # production build in dist/
+```
+
+## Deploy
+
+**Vercel (easiest):** push this folder to a GitHub repo, then on [vercel.com](https://vercel.com) choose *Add New → Project*, import the repo and click *Deploy*. Vercel detects Vite automatically. You'll get a URL like `fabric-check.vercel.app`, and every push redeploys.
+
+**GitHub Pages:** works for everything except product links, because Pages can't run the server function. The included workflow in `.github/workflows/deploy-pages.yml` builds and publishes on every push to `main`. In the repo, go to *Settings → Pages* and set *Source* to *GitHub Actions*. The site will be at `https://<your-username>.github.io/fabric-check/`. If you name the repo something else, change `BASE_PATH` in the workflow to match.
+
+## Updating the data
+
+- To add a brand, add an entry to `src/data/brands.ts` with its FTI points and a source link.
+- To add or rescore a fibre, edit `src/data/materials.ts`. Aliases are matched as whole words, longest first, so `organic cotton` wins over `cotton`.
+- Run `npm test` after changing either file.
+
+## Ideas for next steps
+
+- Pin the checked IP address when fetching product pages, to close the DNS rebinding gap.
+- Add rate limiting to the product-link function.
+- Let people suggest new lower-impact picks through a form.
+- Track a wardrobe and show its overall score.
+- Add the 2025 climate-focused transparency scores as a second brand metric.
+
+## Credits and licence
+
+Code: MIT. Fashion Transparency Index data © Fashion Revolution, used under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), which means this project must stay non-commercial. Per-brand scores were read from the [Business & Human Rights Resource Centre](https://www.business-humanrights.org/) company pages. Good On You ratings belong to Good On You and are linked, not redistributed.

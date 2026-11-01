@@ -1,0 +1,64 @@
+import { useId, useState, type FormEvent } from "react";
+import type { ProductInfo } from "../lib/productPage";
+
+interface Props {
+  onRead: (info: ProductInfo) => void;
+}
+
+type Status = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string } | { kind: "done"; message: string };
+
+export function ProductLinkReader({ onRead }: Props) {
+  const [link, setLink] = useState("");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const inputId = useId();
+  const statusId = useId();
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!link.trim()) return;
+    if (isPreview()) {
+      setStatus({ kind: "error", message: "Reading product links needs the deployed app's server. It doesn't run in this preview." });
+      return;
+    }
+    setStatus({ kind: "loading" });
+    try {
+      const res = await fetch(`/api/product?url=${encodeURIComponent(link.trim())}`);
+      const body = (await res.json().catch(() => ({}))) as ProductInfo & { error?: string };
+      if (res.status === 404 && !body.error) throw new Error("Product links need the server part of the app, which this host doesn't run.");
+      if (body.name || body.brandId) onRead(body);
+      if (!res.ok) throw new Error(body.error ?? "Couldn't read that page.");
+      setStatus({ kind: "done", message: `Read ${body.name ?? "the page"}. Check the composition below.` });
+    } catch (err) {
+      setStatus({ kind: "error", message: (err as Error).message });
+    }
+  }
+
+  return (
+    <form className="field" onSubmit={submit} noValidate>
+      <label htmlFor={inputId}>Product link</label>
+      <div className="inline-field">
+        <input
+          id={inputId}
+          type="url"
+          inputMode="url"
+          placeholder="https://www.zara.com/…"
+          value={link}
+          aria-describedby={statusId}
+          onChange={(e) => setLink(e.target.value)}
+        />
+        <button type="submit" className="btn btn-ink" disabled={status.kind === "loading" || !link.trim()}>
+          {status.kind === "loading" ? "Reading…" : "Read the page"}
+        </button>
+      </div>
+      <p id={statusId} className={`hint${status.kind === "error" ? " is-error" : ""}`} aria-live="polite">
+        {status.kind === "idle" || status.kind === "loading"
+          ? "Fills in the brand, fibres and photo from the shop's page."
+          : status.message}
+      </p>
+    </form>
+  );
+}
+
+export function isPreview(): boolean {
+  return typeof window !== "undefined" && Boolean((window as { __FABRIC_PREVIEW__?: boolean }).__FABRIC_PREVIEW__);
+}
