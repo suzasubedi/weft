@@ -9,7 +9,12 @@ import type { FibreKind, Material } from "../data/materials";
 
 export type Weave = "jersey" | "twill" | "plain" | "knit" | "satin" | "drape" | "fleece";
 
-export const SWATCH_COLOURS = [
+export interface SwatchColour {
+  bg: string;
+  fg: string;
+}
+
+export const SWATCH_COLOURS: readonly SwatchColour[] = [
   { bg: "#f2c12e", fg: "#1a1a1a" }, // saffron
   { bg: "#2f4bd8", fg: "#f4f1ff" }, // cobalt
   { bg: "#e4572e", fg: "#1a0d08" }, // tomato
@@ -18,11 +23,9 @@ export const SWATCH_COLOURS = [
   { bg: "#1b1b1b", fg: "#f2f2f2" }, // black
   { bg: "#e9e4dc", fg: "#232323" }, // undyed
   { bg: "#f08fb0", fg: "#2a0d18" }, // rose
-] as const;
+];
 
-export type SwatchColour = (typeof SWATCH_COLOURS)[number];
-
-const DENIM = { bg: "#2c4a7c", fg: "#c9d6ee" } as const;
+const DENIM: SwatchColour = { bg: "#2c4a7c", fg: "#c9d6ee" };
 
 export function weaveFor(material: Material | undefined, category?: Category | ""): Weave {
   if (category === "jeans") return "twill";

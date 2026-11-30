@@ -10,6 +10,17 @@ Paste a product link, take a photo of the care label, or type what it says (`60%
 
 Clothing labels tell you exactly what a garment is made of, but almost nobody knows what "class E cotton" or "a polyester–cotton blend" means for the planet. Brand ratings exist, but they're about the company, not the jacket in your hand. Weft combines both: the fibres you can see on the label, and how openly the brand reports on its supply chain.
 
+## Machine learning: reading care labels
+
+Care labels are hard to read from a photo: many languages on one label, faded print, shell and lining sections, and OCR that turns `65%` into `65 95`. The [`ml/`](ml/) folder builds a trained label reader for this, with a synthetic data engine (labels rendered as photos in 10 languages, then really OCR'd) and an evaluation harness.
+
+| On 600 held-out labels, in typefaces never seen in training | Exact match |
+|---|---|
+| Rule-based reader (current website) | 47.5% |
+| **Trained reader** | **77.0%** (97–98% on clean or mildly damaged photos) |
+
+These results are on synthetic data; a real-photo test set is next. Details, method and limitations: [ml/README.md](ml/README.md) and [ml/MODEL_CARD.md](ml/MODEL_CARD.md).
+
 ## Design
 
 Weft is styled like a fashion magazine issue: a full-width Bodoni masthead, a tilted cover that stars whatever piece is being checked (its product photo when there's a link, otherwise a flat-lay illustration), a scrolling ticker of fibre scores, and editorial sections: The Fitting Room, The Lookbook, The Fibre Edit and Who's Telling? Black and white with one saffron accent, in light and dark mode.
@@ -93,9 +104,9 @@ npm run build    # production build in dist/
 
 ## Deploy
 
-**Vercel (easiest):** push this folder to a GitHub repo, then on [vercel.com](https://vercel.com) choose *Add New → Project*, import the repo and click *Deploy*. Vercel detects Vite automatically. You'll get a URL like `fabric-check.vercel.app`, and every push redeploys.
+**Vercel:** on [vercel.com](https://vercel.com) choose *Add New → Project*, import this GitHub repo and click *Deploy*. Vercel detects Vite automatically and also runs the product-link function in `api/`. Every push to `main` redeploys.
 
-**GitHub Pages:** works for everything except product links, because Pages can't run the server function. The included workflow in `.github/workflows/deploy-pages.yml` builds and publishes on every push to `main`. In the repo, go to *Settings → Pages* and set *Source* to *GitHub Actions*. The site will be at `https://<your-username>.github.io/fabric-check/`. If you name the repo something else, change `BASE_PATH` in the workflow to match.
+**Checks:** `.github/workflows/ci.yml` runs the website tests and build, plus the Python ML tests, on every push and pull request.
 
 ## Updating the data
 
