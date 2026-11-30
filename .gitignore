@@ -1,5 +1,19 @@
+# Dependencies and builds
 node_modules
 dist
-.DS_Store
-*.log
 .vercel
+*.log
+
+# Mac
+.DS_Store
+
+# Secrets
+.env
+.env.*
+
+# AI coding tool installs (Impeccable, Design with Intent): third-party, not part of this project
+agent/
+.agents/
+.claude/
+.impeccable/
+skills-lock.json

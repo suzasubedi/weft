@@ -1,0 +1,38 @@
+[
+  {
+    "c_tagger": 0.5,
+    "n": 300,
+    "fibre_precision": 0.973,
+    "fibre_recall": 0.812,
+    "fibre_f1": 0.886,
+    "pct_mae": 2.98,
+    "exact_match": 0.773,
+    "grade_accuracy": 0.827,
+    "no_output": 0.113,
+    "train_seconds": 22.1
+  },
+  {
+    "c_tagger": 2.0,
+    "n": 300,
+    "fibre_precision": 0.969,
+    "fibre_recall": 0.809,
+    "fibre_f1": 0.882,
+    "pct_mae": 2.85,
+    "exact_match": 0.773,
+    "grade_accuracy": 0.827,
+    "no_output": 0.117,
+    "train_seconds": 23.2
+  },
+  {
+    "c_tagger": 8.0,
+    "n": 300,
+    "fibre_precision": 0.962,
+    "fibre_recall": 0.8,
+    "fibre_f1": 0.874,
+    "pct_mae": 2.9,
+    "exact_match": 0.763,
+    "grade_accuracy": 0.82,
+    "no_output": 0.127,
+    "train_seconds": 25.2
+  }
+]

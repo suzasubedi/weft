@@ -1,0 +1,11 @@
+# Generated data: rebuild with `make data`
+data/synthetic/
+data/real/*.jsonl
+data/real/annotations.csv
+# Your own label photos stay private unless you choose to share them
+data/real/photos/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

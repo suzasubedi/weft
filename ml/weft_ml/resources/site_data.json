@@ -1,0 +1,302 @@
+{
+  "generatedFrom": "src/data/materials.ts and src/lib/score.ts",
+  "materials": [
+    {
+      "id": "organic-linen",
+      "name": "Organic linen",
+      "aliases": [
+        "organic linen",
+        "organic flax"
+      ],
+      "score": 92,
+      "benchmarkClass": "A",
+      "kind": "plant"
+    },
+    {
+      "id": "organic-hemp",
+      "name": "Organic hemp",
+      "aliases": [
+        "organic hemp"
+      ],
+      "score": 92,
+      "benchmarkClass": "A",
+      "kind": "plant"
+    },
+    {
+      "id": "recycled-cotton",
+      "name": "Recycled cotton",
+      "aliases": [
+        "recycled cotton"
+      ],
+      "score": 88,
+      "benchmarkClass": "A",
+      "kind": "plant"
+    },
+    {
+      "id": "recycled-wool",
+      "name": "Recycled wool",
+      "aliases": [
+        "recycled wool",
+        "reclaimed wool"
+      ],
+      "score": 88,
+      "benchmarkClass": "A",
+      "kind": "animal"
+    },
+    {
+      "id": "recycled-polyester",
+      "name": "Recycled polyester",
+      "aliases": [
+        "recycled polyester",
+        "rpet",
+        "recycled pet",
+        "repreve"
+      ],
+      "score": 78,
+      "benchmarkClass": "A",
+      "kind": "synthetic"
+    },
+    {
+      "id": "recycled-nylon",
+      "name": "Recycled nylon",
+      "aliases": [
+        "recycled nylon",
+        "recycled polyamide",
+        "econyl"
+      ],
+      "score": 78,
+      "benchmarkClass": "A",
+      "kind": "synthetic"
+    },
+    {
+      "id": "lyocell",
+      "name": "Lyocell (Tencel)",
+      "aliases": [
+        "lyocell",
+        "tencel"
+      ],
+      "score": 76,
+      "benchmarkClass": "B",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "organic-cotton",
+      "name": "Organic cotton",
+      "aliases": [
+        "organic cotton"
+      ],
+      "score": 74,
+      "benchmarkClass": "B",
+      "kind": "plant"
+    },
+    {
+      "id": "linen",
+      "name": "Linen",
+      "aliases": [
+        "linen",
+        "flax"
+      ],
+      "score": 60,
+      "benchmarkClass": "C",
+      "kind": "plant"
+    },
+    {
+      "id": "hemp",
+      "name": "Hemp",
+      "aliases": [
+        "hemp"
+      ],
+      "score": 60,
+      "benchmarkClass": "C",
+      "kind": "plant"
+    },
+    {
+      "id": "ramie",
+      "name": "Ramie",
+      "aliases": [
+        "ramie"
+      ],
+      "score": 56,
+      "benchmarkClass": "C",
+      "kind": "plant"
+    },
+    {
+      "id": "ecovero",
+      "name": "Ecovero viscose",
+      "aliases": [
+        "lenzing ecovero",
+        "ecovero viscose",
+        "ecovero"
+      ],
+      "score": 45,
+      "benchmarkClass": "Unclassified",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "modal",
+      "name": "Modal",
+      "aliases": [
+        "modal"
+      ],
+      "score": 40,
+      "benchmarkClass": "D",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "polyester",
+      "name": "Polyester",
+      "aliases": [
+        "polyester",
+        "pes"
+      ],
+      "score": 30,
+      "benchmarkClass": "D",
+      "kind": "synthetic"
+    },
+    {
+      "id": "acrylic",
+      "name": "Acrylic",
+      "aliases": [
+        "acrylic",
+        "polyacrylic"
+      ],
+      "score": 24,
+      "benchmarkClass": "D",
+      "kind": "synthetic"
+    },
+    {
+      "id": "wool",
+      "name": "Wool",
+      "aliases": [
+        "wool",
+        "merino",
+        "lambswool"
+      ],
+      "score": 24,
+      "benchmarkClass": "E",
+      "kind": "animal"
+    },
+    {
+      "id": "cotton",
+      "name": "Cotton",
+      "aliases": [
+        "cotton"
+      ],
+      "score": 22,
+      "benchmarkClass": "E",
+      "kind": "plant"
+    },
+    {
+      "id": "viscose",
+      "name": "Viscose / rayon",
+      "aliases": [
+        "viscose",
+        "rayon"
+      ],
+      "score": 20,
+      "benchmarkClass": "E",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "bamboo-viscose",
+      "name": "Bamboo viscose",
+      "aliases": [
+        "bamboo"
+      ],
+      "score": 18,
+      "benchmarkClass": "E",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "cupro",
+      "name": "Cupro",
+      "aliases": [
+        "cupro",
+        "cuprammonium"
+      ],
+      "score": 18,
+      "benchmarkClass": "E",
+      "kind": "cellulosic"
+    },
+    {
+      "id": "nylon",
+      "name": "Nylon / polyamide",
+      "aliases": [
+        "nylon",
+        "polyamide"
+      ],
+      "score": 16,
+      "benchmarkClass": "E",
+      "kind": "synthetic"
+    },
+    {
+      "id": "silk",
+      "name": "Silk",
+      "aliases": [
+        "silk"
+      ],
+      "score": 34,
+      "benchmarkClass": "Unclassified",
+      "kind": "animal"
+    },
+    {
+      "id": "cashmere",
+      "name": "Cashmere",
+      "aliases": [
+        "cashmere"
+      ],
+      "score": 22,
+      "benchmarkClass": "Unclassified",
+      "kind": "animal"
+    },
+    {
+      "id": "elastane",
+      "name": "Elastane",
+      "aliases": [
+        "elastane",
+        "spandex",
+        "lycra"
+      ],
+      "score": 20,
+      "benchmarkClass": "Unclassified",
+      "kind": "synthetic"
+    },
+    {
+      "id": "polyurethane",
+      "name": "Polyurethane",
+      "aliases": [
+        "polyurethane",
+        "pu"
+      ],
+      "score": 16,
+      "benchmarkClass": "Unclassified",
+      "kind": "synthetic"
+    }
+  ],
+  "scoring": {
+    "blendPenalty": 5,
+    "blendThreshold": 5,
+    "gradeBands": [
+      {
+        "grade": "A",
+        "min": 80
+      },
+      {
+        "grade": "B",
+        "min": 65
+      },
+      {
+        "grade": "C",
+        "min": 50
+      },
+      {
+        "grade": "D",
+        "min": 35
+      },
+      {
+        "grade": "E",
+        "min": 0
+      }
+    ]
+  }
+}
