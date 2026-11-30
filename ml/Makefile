@@ -1,6 +1,6 @@
 # Run from the ml/ folder. Needs Python 3.10+ and Tesseract (brew install tesseract).
 
-.PHONY: setup site-data data train eval test all
+.PHONY: setup site-data data train eval web test all
 
 setup:
 	python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
@@ -15,10 +15,16 @@ train:
 	python3 -m weft_ml.train --sweep
 
 eval:
-	python3 -m weft_ml.evaluate --split test --input ocr_text
-	python3 -m weft_ml.evaluate --split test --input clean_text
+	python3 -m weft_ml.evaluate --split test --input ocr_text --systems rules,reader,reader-norepair,web
+	python3 -m weft_ml.evaluate --split test --input clean_text --systems rules,reader,web
+	python3 -m weft_ml.review_flag --split test
+
+web:  ## export the model for the website and check the TypeScript port gives identical answers
+	python3 -m weft_ml.export_web --parity ../src/ml/fixtures/parity.json --parity-n 150
+	python3 -m weft_ml.export_web --parity data/synthetic/parity-all.json
+	cd .. && npx --yes tsx ml/scripts/web_parity.ts ml/data/synthetic/parity-all.json
 
 test:
 	python3 -m pytest -q
 
-all: data train eval
+all: data train web eval

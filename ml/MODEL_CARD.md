@@ -8,7 +8,8 @@ Reads the OCR text of a clothing care label and returns the fibre composition, p
 ## Intended use
 
 - Filling in the composition on the Weft website after someone photographs a care label.
-- Always shown to the person for checking before scoring. When the reader isn't confident (low tagger probability, or a part that doesn't add up to 100%), it flags the reading for review instead of guessing silently.
+- Always shown to the person for checking before scoring. When the reader isn't confident (low tagger probability, a part that doesn't add up to 100%, or a percentage it had to assume), it flags the reading for review instead of guessing silently. Readings it doesn't flag are right 98.9% of the time on the synthetic test set.
+- Runs in the browser, on the person's device, from a compressed export (int8 weights, pruned tagger features; 0.4 points lower test exact match than the full model).
 
 Not intended for: compliance checks, legal labelling decisions, or any use where a wrong reading has consequences beyond a mis-estimated grade.
 
@@ -41,3 +42,4 @@ See [README.md](README.md#results) and the `reports/` folder. Headline metric: *
 |---|---|
 | 0.1.0 | First classical model (logistic regression tagger, n-gram normaliser, constraint repair). Test exact match 75.8% |
 | 0.2.0 | After dev-set error analysis: OCR-aware digit parsing, total-based inference of missing/inconsistent percentages, OCR-noise augmentation for the normaliser. Test exact match 77.0% |
+| 0.3.0 | Shipped in the website: compressed export and a TypeScript port, identical on all 900 dev/test labels. Fixed a part being counted twice (found while porting; test exact match 77.2%). Review flag also fires when 100% was assumed: accuracy on unflagged readings 98.9% |

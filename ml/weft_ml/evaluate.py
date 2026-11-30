@@ -11,6 +11,7 @@ Systems:
 - rules:  the reader that ships on the website today (run through Node with tsx)
 - reader: the trained LabelReader in this package
 - reader-norepair: the trained reader without the constraint-based repair step (ablation)
+- web: the compressed export the website runs in the browser (weft_ml/export_web.py)
 
     python -m weft_ml.evaluate --split test --systems rules,reader,reader-norepair
     python -m weft_ml.evaluate --split test --input clean_text   # upper bound: perfect OCR
@@ -66,10 +67,20 @@ def run_reader(texts: dict[str, str], repair: bool = True, model_path: Path = MO
     return {k: reader.read(v).composition for k, v in texts.items()}
 
 
+def run_web(texts: dict[str, str]) -> dict[str, dict[str, float]]:
+    """The compressed model the website ships (public/models/label-reader.json), run by the
+    plain-Python reference that the TypeScript port is tested against."""
+    from .export_web import WebReader
+
+    reader = WebReader.from_file()
+    return {k: reader.read(v).composition for k, v in texts.items()}
+
+
 SYSTEMS = {
     "rules": lambda texts, model: run_rules(texts),
     "reader": lambda texts, model: run_reader(texts, True, model),
     "reader-norepair": lambda texts, model: run_reader(texts, False, model),
+    "web": lambda texts, model: run_web(texts),
 }
 
 

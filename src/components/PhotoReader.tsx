@@ -1,6 +1,8 @@
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 import { extractComposition } from "../lib/extractComposition";
+import { toLabelText } from "../ml/labelText";
 import { isPreview } from "./ProductLinkReader";
+import { ModelReadout, type ModelResult } from "./ModelReadout";
 
 interface Props {
   onRead: (composition: string) => void;
@@ -8,17 +10,56 @@ interface Props {
 
 type Status =
   | { kind: "idle" }
-  | { kind: "reading"; progress: number }
+  | { kind: "reading"; progress: number; step: string }
   | { kind: "error"; message: string }
   | { kind: "done" };
 
+// Labels from the held-out test set: typefaces the model never saw in training.
+const SAMPLES = [
+  { file: "label-1.jpg", label: "Six languages" },
+  { file: "label-2.jpg", label: "Shell and lining" },
+  { file: "label-3.jpg", label: "Wool and bamboo" },
+];
+
 export function PhotoReader({ onRead }: Props) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [result, setResult] = useState<ModelResult | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [pasted, setPasted] = useState("");
   const inputId = useId();
   const statusId = useId();
+  const pasteId = useId();
 
-  async function read(file: File | undefined) {
+  /** Run the trained model on label text; fall back to the simple reader if it finds nothing. */
+  async function readText(text: string, source: ModelResult["source"]) {
+    setStatus({ kind: "reading", progress: 1, step: "Reading the label" });
+    const { loadReader } = await import("../ml/loadReader");
+    const reader = await loadReader();
+    const t0 = performance.now();
+    const reading = reader.read(text);
+    const ms = performance.now() - t0;
+    let composition = toLabelText(reading.sections);
+    let usedFallback = false;
+    if (!composition) {
+      composition = extractComposition(text) ?? "";
+      usedFallback = Boolean(composition);
+    }
+    setResult({ reading, text, source, usedFallback, version: reader.version, ms });
+    if (!composition) {
+      setStatus({
+        kind: "error",
+        message:
+          source === "photo"
+            ? "Couldn't find fibres in that photo. Try a closer, flatter, well-lit shot, or type them in."
+            : "Couldn't find fibres in that text.",
+      });
+      return;
+    }
+    onRead(composition);
+    setStatus({ kind: "done" });
+  }
+
+  async function readPhoto(file: File | Blob | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       setStatus({ kind: "error", message: "That file isn't a photo. Choose a JPG, PNG or HEIC image." });
@@ -28,36 +69,49 @@ export function PhotoReader({ onRead }: Props) {
       setStatus({ kind: "error", message: "Photo reading loads its text reader from the deployed site. It doesn't run in this preview." });
       return;
     }
-
-    setStatus({ kind: "reading", progress: 0 });
+    setResult(null);
+    setStatus({ kind: "reading", progress: 0, step: "Reading the text" });
     try {
-      const { readLabelPhoto } = await import("../lib/ocr");
-      const text = await readLabelPhoto(file, (progress) => setStatus({ kind: "reading", progress }));
-      const composition = extractComposition(text);
-      if (!composition) {
-        setStatus({
-          kind: "error",
-          message: "Couldn't find fibre percentages in that photo. Try a closer, flatter, well-lit shot, or type them in.",
-        });
-        return;
-      }
-      onRead(composition);
-      setStatus({ kind: "done" });
+      const [{ readLabelPhoto }, { loadReader }] = await Promise.all([import("../lib/ocr"), import("../ml/loadReader")]);
+      void loadReader(); // start downloading the model while OCR runs
+      const text = await readLabelPhoto(file as File, (progress) =>
+        setStatus({ kind: "reading", progress, step: "Reading the text" }),
+      );
+      await readText(text, "photo");
     } catch {
-      setStatus({ kind: "error", message: "Couldn't load the text reader. Check your connection and try again." });
+      setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
+    }
+  }
+
+  async function readSample(file: string) {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}samples/${file}`);
+      await readPhoto(await res.blob());
+    } catch {
+      setStatus({ kind: "error", message: "Couldn't load the sample photo." });
+    }
+  }
+
+  async function readPasted() {
+    if (!pasted.trim()) return;
+    setResult(null);
+    try {
+      await readText(pasted, "text");
+    } catch {
+      setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
     }
   }
 
   function onChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    read(file);
+    readPhoto(file);
   }
 
   function onDrop(e: DragEvent<HTMLLabelElement>) {
     e.preventDefault();
     setDragging(false);
-    read(e.dataTransfer.files?.[0]);
+    readPhoto(e.dataTransfer.files?.[0]);
   }
 
   const reading = status.kind === "reading";
@@ -85,7 +139,7 @@ export function PhotoReader({ onRead }: Props) {
         onDrop={onDrop}
       >
         <span className="drop-title">
-          {reading ? `Reading the label… ${Math.round(status.progress * 100)}%` : "Take a photo of the care label"}
+          {reading ? `${status.step}… ${Math.round(status.progress * 100)}%` : "Take a photo of the care label"}
         </span>
         <span className="drop-sub">{reading ? "Hold tight" : "Or drop an image here"}</span>
         {reading && (
@@ -94,13 +148,43 @@ export function PhotoReader({ onRead }: Props) {
           </span>
         )}
       </label>
+
+      <div className="samples">
+        <span className="samples-title">No label to hand? Try one:</span>
+        {SAMPLES.map((s) => (
+          <button key={s.file} type="button" className="chip" disabled={reading} onClick={() => readSample(s.file)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
       <p id={statusId} className={`hint${status.kind === "error" ? " is-error" : ""}`} aria-live="polite">
         {status.kind === "error"
           ? status.message
           : status.kind === "done"
-            ? "Done. Check what was read below and fix any mistakes."
-            : "Read on your device. The photo isn't uploaded."}
+            ? "Done. The composition is filled in below: fix anything the model got wrong."
+            : "Read on your device by a model trained for care labels. The photo isn't uploaded."}
       </p>
+
+      {result && <ModelReadout result={result} />}
+
+      <details className="paste-label">
+        <summary>Or paste the label text, in any language</summary>
+        <label htmlFor={pasteId} className="visually-hidden">
+          Label text
+        </label>
+        <textarea
+          id={pasteId}
+          rows={4}
+          value={pasted}
+          spellCheck={false}
+          placeholder={"BAUMWOLLE 95% COTTON\nELASTHAN 5% ELASTANE\nCOTON 95% / ÉLASTHANNE 5%"}
+          onChange={(e) => setPasted(e.target.value)}
+        />
+        <button type="button" className="btn btn-ink" disabled={reading || !pasted.trim()} onClick={readPasted}>
+          Read it
+        </button>
+      </details>
     </div>
   );
 }

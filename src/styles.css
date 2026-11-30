@@ -897,6 +897,167 @@ select option {
   outline-offset: 3px;
 }
 
+/* ---------- Label model readout ---------- */
+
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.samples-title {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-right: 0.25rem;
+}
+
+.readout {
+  border-top: 3px solid var(--ink);
+  padding-top: 0.85rem;
+  margin-top: 0.5rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.readout.needs-review {
+  border-top-color: var(--grade-d);
+}
+
+.readout-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.readout-verdict {
+  margin: 0.2rem 0 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.readout-verdict strong {
+  font-style: normal;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  color: var(--grade-d);
+}
+
+.readout-meter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+}
+
+.readout-meter-label {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+}
+
+.readout-meter-bar {
+  height: 6px;
+  background: var(--rule);
+}
+
+.readout-meter-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.needs-review .readout-meter-bar span {
+  background: var(--grade-d);
+}
+
+.readout-meter-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.readout-notes {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.readout-details summary,
+.paste-label summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.readout-legend {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.6rem 0 0.4rem;
+}
+
+.readout-text {
+  margin: 0;
+  padding: 0.75rem;
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tag {
+  padding: 0.05em 0.25em;
+  color: var(--ink);
+  background: transparent;
+}
+
+.tag-pct {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag-fibre {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tag-part {
+  outline: 1.5px solid var(--ink);
+  outline-offset: -1.5px;
+}
+
+.paste-label {
+  margin-top: 0.4rem;
+}
+
+.paste-label[open] {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.paste-label textarea {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.paste-label .btn {
+  justify-self: start;
+}
+
 /* ---------- Result spread ---------- */
 
 .spread {

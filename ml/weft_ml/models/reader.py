@@ -214,7 +214,9 @@ class LabelReader:
         fibre_confs = [e.confidence for e in ents if e.label in ("FIBRE", "PCT")]
         confidence = min(fibre_confs) if fibre_confs else 0.0
         sums_ok = all(abs(sum(f.pct for f in s.fibres) - 100) <= 1 for s in sections)
-        needs_review = not comp or not sums_ok or confidence < 0.5
+        # "100% implied" is a guess: real labels print 100%, so a missing one usually means OCR lost it.
+        guessed = any(n.startswith("no percentage found") for n in notes)
+        needs_review = not comp or not sums_ok or confidence < 0.5 or guessed
         return Reading(sections, comp, round(confidence, 3), needs_review, ents, notes)
 
     # ---- persistence
@@ -246,12 +248,12 @@ def assemble(entities: list[Entity], repair: bool = True) -> tuple[list[Section]
     unpaired: dict[str, list[str]] = defaultdict(list)  # fibres found without a readable percentage
 
     def add(part: str, fid: str, pct: float) -> None:
-        if part not in observed:
+        if part not in order:
             order.append(part)
         observed[part][fid].append(pct)
 
     def lone(part: str, fid: str) -> None:
-        if part not in observed and part not in unpaired:
+        if part not in order:
             order.append(part)
         if fid not in unpaired[part]:
             unpaired[part].append(fid)

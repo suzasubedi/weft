@@ -119,3 +119,25 @@ def test_inconsistent_fibre_is_inferred_from_the_total():
 def test_ocr_letters_in_percentages():
     assert parse_pct("TI%") == 71
     assert parse_pct("T3%") == 73
+
+
+def test_part_is_listed_once_when_its_first_fibre_has_no_percentage():
+    # Found while porting the reader to the website: a fibre without a percentage, then one with,
+    # used to list the part twice and double-count it.
+    ents = [_e("FIBRE", "wool", 0, 0), _e("PCT", 30, 1, 1), _e("FIBRE", "polyester", 1, 2)]
+    sections, _ = assemble(ents)
+    assert [(s.part, {f.id: f.pct for f in s.fibres}) for s in sections] == [("main", {"wool": 70, "polyester": 30})]
+
+
+def test_web_export_reads_like_the_trained_model():
+    from pathlib import Path
+
+    from weft_ml.export_web import WebReader, export
+    from weft_ml.models.reader import LabelReader
+
+    model = Path(__file__).resolve().parent.parent / "artifacts" / "label_reader.joblib"
+    full = LabelReader.load(model)
+    web = WebReader(export(full))
+    for text in ["60% COTTON / COTON\n40% POLYESTER", "SHELL\n100% POLYESTER\nLINING\n100% VISCOSE",
+                 "Baumwolle 95% Elasthan 5%", "C0TTON 6O%  POLYESTFR 4O%"]:
+        assert web.read(text).composition == full.read(text).composition

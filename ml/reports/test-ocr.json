@@ -169,9 +169,9 @@
       "fibre_precision": 0.971,
       "fibre_recall": 0.835,
       "fibre_f1": 0.898,
-      "pct_mae": 3.24,
-      "exact_match": 0.77,
-      "grade_accuracy": 0.832,
+      "pct_mae": 3.21,
+      "exact_match": 0.772,
+      "grade_accuracy": 0.833,
       "no_output": 0.122
     },
     "by": {
@@ -191,9 +191,9 @@
           "fibre_precision": 0.857,
           "fibre_recall": 0.44,
           "fibre_f1": 0.581,
-          "pct_mae": 17.93,
-          "exact_match": 0.277,
-          "grade_accuracy": 0.446,
+          "pct_mae": 17.74,
+          "exact_match": 0.282,
+          "grade_accuracy": 0.452,
           "no_output": 0.412
         },
         "mild": {
@@ -253,7 +253,7 @@
           "fibre_precision": 0.982,
           "fibre_recall": 0.747,
           "fibre_f1": 0.848,
-          "pct_mae": 5.0,
+          "pct_mae": 5.04,
           "exact_match": 0.661,
           "grade_accuracy": 0.741,
           "no_output": 0.214
@@ -263,9 +263,9 @@
           "fibre_precision": 0.978,
           "fibre_recall": 0.858,
           "fibre_f1": 0.914,
-          "pct_mae": 2.77,
-          "exact_match": 0.808,
-          "grade_accuracy": 0.849,
+          "pct_mae": 2.65,
+          "exact_match": 0.814,
+          "grade_accuracy": 0.855,
           "no_output": 0.11
         }
       },
@@ -285,9 +285,9 @@
           "fibre_precision": 0.974,
           "fibre_recall": 0.82,
           "fibre_f1": 0.89,
-          "pct_mae": 2.78,
-          "exact_match": 0.752,
-          "grade_accuracy": 0.805,
+          "pct_mae": 2.68,
+          "exact_match": 0.757,
+          "grade_accuracy": 0.81,
           "no_output": 0.143
         },
         "4+": {
@@ -295,7 +295,7 @@
           "fibre_precision": 0.952,
           "fibre_recall": 0.853,
           "fibre_f1": 0.9,
-          "pct_mae": 4.36,
+          "pct_mae": 4.37,
           "exact_match": 0.767,
           "grade_accuracy": 0.848,
           "no_output": 0.086
@@ -317,9 +317,9 @@
           "fibre_precision": 0.953,
           "fibre_recall": 0.81,
           "fibre_f1": 0.876,
-          "pct_mae": 3.47,
-          "exact_match": 0.693,
-          "grade_accuracy": 0.802,
+          "pct_mae": 3.34,
+          "exact_match": 0.703,
+          "grade_accuracy": 0.812,
           "no_output": 0.129
         }
       }
@@ -332,9 +332,9 @@
       "fibre_precision": 0.964,
       "fibre_recall": 0.823,
       "fibre_f1": 0.888,
-      "pct_mae": 4.51,
-      "exact_match": 0.727,
-      "grade_accuracy": 0.815,
+      "pct_mae": 4.48,
+      "exact_match": 0.728,
+      "grade_accuracy": 0.817,
       "no_output": 0.122
     },
     "by": {
@@ -354,9 +354,9 @@
           "fibre_precision": 0.827,
           "fibre_recall": 0.408,
           "fibre_f1": 0.546,
-          "pct_mae": 23.09,
-          "exact_match": 0.22,
-          "grade_accuracy": 0.412,
+          "pct_mae": 22.85,
+          "exact_match": 0.226,
+          "grade_accuracy": 0.418,
           "no_output": 0.412
         },
         "mild": {
@@ -426,9 +426,9 @@
           "fibre_precision": 0.971,
           "fibre_recall": 0.849,
           "fibre_f1": 0.906,
-          "pct_mae": 3.49,
-          "exact_match": 0.773,
-          "grade_accuracy": 0.831,
+          "pct_mae": 3.36,
+          "exact_match": 0.779,
+          "grade_accuracy": 0.837,
           "no_output": 0.11
         }
       },
@@ -448,9 +448,9 @@
           "fibre_precision": 0.966,
           "fibre_recall": 0.812,
           "fibre_f1": 0.883,
-          "pct_mae": 4.25,
-          "exact_match": 0.71,
-          "grade_accuracy": 0.786,
+          "pct_mae": 4.15,
+          "exact_match": 0.714,
+          "grade_accuracy": 0.79,
           "no_output": 0.143
         },
         "4+": {
@@ -480,9 +480,172 @@
           "fibre_precision": 0.944,
           "fibre_recall": 0.806,
           "fibre_f1": 0.869,
-          "pct_mae": 4.54,
-          "exact_match": 0.644,
-          "grade_accuracy": 0.782,
+          "pct_mae": 4.37,
+          "exact_match": 0.653,
+          "grade_accuracy": 0.792,
+          "no_output": 0.129
+        }
+      }
+    }
+  },
+  {
+    "system": "web",
+    "overall": {
+      "n": 600,
+      "fibre_precision": 0.966,
+      "fibre_recall": 0.83,
+      "fibre_f1": 0.893,
+      "pct_mae": 3.13,
+      "exact_match": 0.768,
+      "grade_accuracy": 0.832,
+      "no_output": 0.122
+    },
+    "by": {
+      "noise": {
+        "clean": {
+          "n": 150,
+          "fibre_precision": 0.986,
+          "fibre_recall": 0.993,
+          "fibre_f1": 0.989,
+          "pct_mae": 0.6,
+          "exact_match": 0.96,
+          "grade_accuracy": 0.987,
+          "no_output": 0.0
+        },
+        "hard": {
+          "n": 177,
+          "fibre_precision": 0.83,
+          "fibre_recall": 0.428,
+          "fibre_f1": 0.565,
+          "pct_mae": 17.27,
+          "exact_match": 0.282,
+          "grade_accuracy": 0.446,
+          "no_output": 0.412
+        },
+        "mild": {
+          "n": 273,
+          "fibre_precision": 1.0,
+          "fibre_recall": 1.0,
+          "fibre_f1": 1.0,
+          "pct_mae": 0.61,
+          "exact_match": 0.978,
+          "grade_accuracy": 0.996,
+          "no_output": 0.0
+        }
+      },
+      "layout": {
+        "blocks": {
+          "n": 106,
+          "fibre_precision": 0.971,
+          "fibre_recall": 0.84,
+          "fibre_f1": 0.901,
+          "pct_mae": 1.66,
+          "exact_match": 0.802,
+          "grade_accuracy": 0.858,
+          "no_output": 0.094
+        },
+        "codes": {
+          "n": 22,
+          "fibre_precision": 1.0,
+          "fibre_recall": 0.868,
+          "fibre_f1": 0.93,
+          "pct_mae": 1.33,
+          "exact_match": 0.818,
+          "grade_accuracy": 0.909,
+          "no_output": 0.091
+        },
+        "inline": {
+          "n": 115,
+          "fibre_precision": 0.953,
+          "fibre_recall": 0.863,
+          "fibre_f1": 0.905,
+          "pct_mae": 3.64,
+          "exact_match": 0.765,
+          "grade_accuracy": 0.809,
+          "no_output": 0.122
+        },
+        "name_first": {
+          "n": 73,
+          "fibre_precision": 0.947,
+          "fibre_recall": 0.832,
+          "fibre_f1": 0.886,
+          "pct_mae": 4.17,
+          "exact_match": 0.767,
+          "grade_accuracy": 0.877,
+          "no_output": 0.068
+        },
+        "slash": {
+          "n": 112,
+          "fibre_precision": 0.977,
+          "fibre_recall": 0.747,
+          "fibre_f1": 0.846,
+          "pct_mae": 4.76,
+          "exact_match": 0.661,
+          "grade_accuracy": 0.741,
+          "no_output": 0.214
+        },
+        "stacked": {
+          "n": 172,
+          "fibre_precision": 0.971,
+          "fibre_recall": 0.855,
+          "fibre_f1": 0.909,
+          "pct_mae": 2.38,
+          "exact_match": 0.814,
+          "grade_accuracy": 0.86,
+          "no_output": 0.105
+        }
+      },
+      "languages": {
+        "1": {
+          "n": 180,
+          "fibre_precision": 0.989,
+          "fibre_recall": 0.827,
+          "fibre_f1": 0.901,
+          "pct_mae": 2.44,
+          "exact_match": 0.789,
+          "grade_accuracy": 0.844,
+          "no_output": 0.133
+        },
+        "2-3": {
+          "n": 210,
+          "fibre_precision": 0.971,
+          "fibre_recall": 0.815,
+          "fibre_f1": 0.886,
+          "pct_mae": 2.5,
+          "exact_match": 0.762,
+          "grade_accuracy": 0.81,
+          "no_output": 0.143
+        },
+        "4+": {
+          "n": 210,
+          "fibre_precision": 0.944,
+          "fibre_recall": 0.849,
+          "fibre_f1": 0.894,
+          "pct_mae": 4.25,
+          "exact_match": 0.757,
+          "grade_accuracy": 0.843,
+          "no_output": 0.09
+        }
+      },
+      "parts": {
+        "1": {
+          "n": 499,
+          "fibre_precision": 0.972,
+          "fibre_recall": 0.836,
+          "fibre_f1": 0.899,
+          "pct_mae": 3.15,
+          "exact_match": 0.782,
+          "grade_accuracy": 0.834,
+          "no_output": 0.12
+        },
+        "2+": {
+          "n": 101,
+          "fibre_precision": 0.944,
+          "fibre_recall": 0.81,
+          "fibre_f1": 0.872,
+          "pct_mae": 3.03,
+          "exact_match": 0.703,
+          "grade_accuracy": 0.822,
           "no_output": 0.129
         }
       }

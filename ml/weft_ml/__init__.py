@@ -4,4 +4,4 @@ Pipeline: label photo -> OCR text -> token tagger -> fibre/part normaliser -> as
 -> structured composition, scored with the same rules as the website.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
