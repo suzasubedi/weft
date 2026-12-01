@@ -11,7 +11,11 @@ export interface ModelResult {
   usedFallback: boolean;
   version: string;
   ms: number;
+  /** Photo only: each OCR pass the cascade ran, and which reading was kept. */
+  passes?: { prep: "base" | "flat"; confidence: number; needsReview: boolean; chosen: boolean }[];
 }
+
+const sureness = (c: number) => (c > 0 ? `${Math.round(c * 100)}% sure` : "found nothing");
 
 const TAG_LABEL: Record<Entity["label"], string> = { PCT: "percentage", FIBRE: "fibre", PART: "garment part" };
 
@@ -71,6 +75,15 @@ export function ModelReadout({ result }: { result: ModelResult }) {
           </span>
           <span className="readout-meter-value">{pct}%</span>
         </div>
+      )}
+
+      {result.passes && result.passes.length > 1 && (
+        <p className="readout-passes">
+          Hard photo, so it read it twice: as taken ({sureness(result.passes[0].confidence)}), and as a
+          cleaned-up copy with the shading evened out and the grain removed ({sureness(result.passes[1].confidence)}).
+          It kept the{" "}
+          {result.passes[1].chosen ? "cleaned-up" : "original"} reading.
+        </p>
       )}
 
       {reading.notes.length > 0 && (

@@ -1,6 +1,6 @@
 # Run from the ml/ folder. Needs Python 3.10+ and Tesseract (brew install tesseract).
 
-.PHONY: setup site-data data train eval web test all
+.PHONY: setup site-data data train eval web cascade test all
 
 setup:
 	python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
@@ -23,6 +23,10 @@ web:  ## export the model for the website and check the TypeScript port gives id
 	python3 -m weft_ml.export_web --parity ../src/ml/fixtures/parity.json --parity-n 150
 	python3 -m weft_ml.export_web --parity data/synthetic/parity-all.json
 	cd .. && npx --yes tsx ml/scripts/web_parity.ts ml/data/synthetic/parity-all.json
+
+cascade:  ## OCR cascade: compare variants on dev, then measure the chosen one on test (OCR is cached)
+	python3 -m weft_ml.enhance --split dev --variants base,flat,flat_bw
+	python3 -m weft_ml.enhance --split test --variants base,flat --order base,flat
 
 test:
 	python3 -m pytest -q

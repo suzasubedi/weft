@@ -982,6 +982,13 @@ select option {
   font-weight: 700;
 }
 
+.readout-passes {
+  margin: 0;
+  font-size: 0.85rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--accent);
+}
+
 .readout-notes {
   margin: 0;
   padding-left: 1.1rem;

@@ -18,6 +18,7 @@ Held-out synthetic test set: 600 labels, rendered with **typefaces never seen in
 | Trained reader, without constraint repair | 72.8% | 0.888 | 4.48 pts | 81.7% | 12.2% |
 | **Trained reader (v0.3)** | **77.2%** | **0.898** | **3.21 pts** | **83.3%** | 12.2% |
 | Trained reader, compressed for the browser | 76.8% | 0.893 | 3.13 pts | 83.2% | 12.2% |
+| **Trained reader + OCR cascade** | **83.3%** | – | – | – | – |
 
 By photo quality (exact match):
 
@@ -26,12 +27,19 @@ By photo quality (exact match):
 | Rules | 65.3% | 61.5% | 10.7% |
 | Trained reader | 96.7% | 98.2% | 28.2% |
 | Compressed, in the browser | 96.0% | 97.8% | 28.2% |
+| Trained reader + OCR cascade | 95.3% | 98.2% | **50.3%** |
+
+The cascade rows come from `weft_ml.enhance`, which re-runs OCR itself. Its single-pass baseline is 76.5%, so the cascade adds **6.8 points**. Details are in [reports/ocr-cascade-test.md](reports/ocr-cascade-test.md).
 
 With perfect OCR (the printed text), the trained reader scores **99.5%** exact vs 68.0% for the rules, so almost all remaining errors come from OCR losing text on heavily damaged photos: there, OCR keeps only 44% of characters and loses about a third of fibre names and percentages entirely ([data card](reports/datacard.md)). Full breakdowns are in [reports/](reports/).
 
 **What error analysis changed (v0.1 → v0.2).** Looking at dev-set failures showed four fixable patterns: OCR reading `71%` as `TI%`, fibres whose percentage was unreadable (`WOOL %`), one fibre's percentage disagreeing across translations, and OCR typos confusing the normaliser (`POLVESIER` → nylon). Fixes: OCR-aware digit parsing, inferring a missing or inconsistent percentage from the 100% total, and training the normaliser on OCR-style corrupted names. Test exact match went from 75.8% to 77.0%, and percentage error from 3.70 to 3.24 points. Changes were chosen on the dev split only.
 
 **Knowing when it's wrong.** The reader flags a reading for checking when it found nothing, a part doesn't add up to 100%, the tagger is unsure (confidence below 0.5), or it had to assume 100% because no percentage was readable. On the test set it flags 27% of labels, and the readings it doesn't flag are right **98.9%** of the time. It catches 134 of its 139 mistakes. On clean and mildly damaged photos it flags only 3–6%. The last rule was added after dev-set analysis showed that "assume 100%" was the main source of confident mistakes ([reports/review-flag-test.md](reports/review-flag-test.md)).
+
+**Where the remaining errors are: an upper bound.** Before fine-tuning a transformer tagger, I measured how much any tagger could gain. The test gives the reader *perfect* tags. On OCR text it gets 79.0% of dev labels right, and the trained tagger gets 78.7%, so a perfect tagger would add only 0.3 points ([reports/oracle-dev.md](reports/oracle-dev.md)). The errors happen before tagging, when OCR destroys the text. So the next step was better OCR input, not a bigger model. The transformer code is ready in `weft_ml/transformer/`, tested without a GPU, for when real photos change the picture.
+
+**Better OCR input: a cascade.** Heavily damaged photos are faded, grainy and unevenly shaded. The cascade runs OCR on the photo prepared as before. If the reader flags the result, it also runs OCR on a cleaned-up copy (3×3 median filter for the grain, background shading divided out, contrast stretched) and keeps the reading the reader is more confident about. I compared cascades of up to five passes (enlarging, black-and-white thresholding) on dev, and the two-pass one did as well as any of them. On test it takes heavily damaged photos from **28.2% to 50.3%** at 1.27 OCR passes per photo on average. Clean and mild photos rarely need a second pass, and readings it doesn't flag stay 99.0% correct ([dev](reports/ocr-cascade-dev.md), [test](reports/ocr-cascade-test.md)).
 
 **Caveat.** These are synthetic labels. The real-photo test set is the next step and will be the honest number.
 
@@ -67,6 +75,7 @@ The website runs the trained reader on the person's device, after OCR. Nothing i
 - **Export** (`weft_ml/export_web.py`): logistic-regression weights stored as 8-bit integers, and tagger features whose largest weight is below 0.1 dropped (82,948 → 20,766). Settings were chosen on the dev split, where accuracy didn't change. The model is 1 MB of JSON, about 300 KB compressed, and costs 0.4 points of test exact match.
 - **TypeScript port** (`src/ml/`): tokeniser, features, tagger, normalisers and assembler, written to behave exactly like the Python, down to Unicode case rules and Python's rounding. A plain-Python reference (`WebReader`) runs the exported file the same way, and `make web` checks that the TypeScript gives **identical output on all 900 dev and test labels**. A 150-label sample runs in the website's test suite on every push. Reading takes about 1 ms per label.
 - **Bug found by porting.** Writing the assembler a second time exposed a case where a garment part was listed twice, double-counting it. Fixing it in both versions raised test exact match from 77.0% to 77.2%.
+- **OCR cascade** (`src/lib/enhance.ts`, `src/lib/ocr.ts`): the same clean-up, written to give pixel-identical output to the Python. That is tested on a real label crop in CI and was checked on full photos. It takes 60–200 ms; the second OCR pass costs a few seconds and only runs when the first reading is flagged. The readout says when it read a photo twice and which version it kept.
 - **In the interface**: the text the model saw, with every percentage, fibre and part it tagged highlighted; a confidence bar; plain-English notes for each repair ("couldn't read the percentage for elastane, so it took the 1% left over"); and a "check this one" warning when the review flag is set. If the model finds nothing, the old rule-based reader fills in and says so.
 
 ## Quick start
@@ -82,6 +91,8 @@ make test     # unit tests
 make data     # render + OCR the synthetic dataset (10-25 min)
 make train    # train, choosing settings on the dev split
 make web      # export for the website + check the TypeScript port matches
+make cascade  # OCR cascade: compare on dev, measure on test
+python -m weft_ml.oracle --split dev   # upper bound with perfect tags
 make eval     # score every system on the test split
 python -m weft_ml.datacard   # dataset statistics -> reports/datacard.md
 ```
@@ -119,6 +130,9 @@ ml/
     train.py / evaluate.py      training with a dev-set sweep; evaluation and reports
     export_web.py               compressed export for the browser + plain-Python reference
     review_flag.py              how well "check this" catches mistakes
+    enhance.py                  image clean-up and the OCR cascade
+    oracle.py                   upper bound: the reader with perfect tags
+    transformer/                fine-tuned transformer tagger (optional, needs torch)
     real_labels.py              your own photos -> a real test set
     datacard.py                 dataset statistics
   reports/                      evaluation results and the data card
@@ -130,7 +144,8 @@ ml/
 - [x] Synthetic data engine with real OCR
 - [x] Evaluation harness, rule-based baseline, classical trained reader
 - [x] Ship the reader in the website, with "check this" prompts when confidence is low
+- [x] Upper-bound analysis; OCR cascade with image clean-up (+6.8 points; damaged photos 28% → 50%)
 - [ ] Real-photo test set (200+ labels)
 - [ ] LLM baseline (prompted extraction) for cost and accuracy comparison
-- [ ] Fine-tuned multilingual transformer tagger (Colab notebook)
+- [ ] Fine-tuned multilingual transformer tagger: code ready (`weft_ml/transformer/`); worth training once real photos show tagging errors
 - [ ] Learn from user corrections (human-in-the-loop)

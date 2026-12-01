@@ -12,6 +12,7 @@ Systems:
 - reader: the trained LabelReader in this package
 - reader-norepair: the trained reader without the constraint-based repair step (ablation)
 - web: the compressed export the website runs in the browser (weft_ml/export_web.py)
+- transformer: the reader with a fine-tuned transformer tagger (weft_ml/transformer, needs torch)
 
     python -m weft_ml.evaluate --split test --systems rules,reader,reader-norepair
     python -m weft_ml.evaluate --split test --input clean_text   # upper bound: perfect OCR
@@ -76,11 +77,23 @@ def run_web(texts: dict[str, str]) -> dict[str, dict[str, float]]:
     return {k: reader.read(v).composition for k, v in texts.items()}
 
 
+TRANSFORMER = ML_DIR / "artifacts" / "transformer-tagger"
+
+
+def run_transformer(texts: dict[str, str], path: Path = TRANSFORMER) -> dict[str, dict[str, float]]:
+    """The reader with the fine-tuned transformer as its tagger (needs torch; see weft_ml/transformer)."""
+    from .transformer.model import TransformerReader
+
+    reader = TransformerReader.load(path)
+    return {k: reader.read(v).composition for k, v in texts.items()}
+
+
 SYSTEMS = {
     "rules": lambda texts, model: run_rules(texts),
     "reader": lambda texts, model: run_reader(texts, True, model),
     "reader-norepair": lambda texts, model: run_reader(texts, False, model),
     "web": lambda texts, model: run_web(texts),
+    "transformer": lambda texts, model: run_transformer(texts, TRANSFORMER),
 }
 
 
@@ -206,7 +219,10 @@ def main() -> None:
     p.add_argument("--input", default="ocr_text", choices=["ocr_text", "clean_text"])
     p.add_argument("--model", type=Path, default=MODEL)
     p.add_argument("--name", default=None, help="report file name (default: <split>-<input>)")
+    p.add_argument("--transformer", type=Path, default=None, help="fine-tuned tagger folder (default artifacts/transformer-tagger)")
     a = p.parse_args()
+    if a.transformer:
+        SYSTEMS["transformer"] = lambda texts, model: run_transformer(texts, a.transformer)
 
     examples = load_examples(a.data / f"{a.split}.jsonl")
     texts = {ex.id: (getattr(ex, a.input) or "") for ex in examples}

@@ -1,6 +1,8 @@
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 import { extractComposition } from "../lib/extractComposition";
+import type { Variant } from "../lib/enhance";
 import { toLabelText } from "../ml/labelText";
+import type { Reading } from "../ml/reader";
 import { isPreview } from "./ProductLinkReader";
 import { ModelReadout, type ModelResult } from "./ModelReadout";
 
@@ -30,21 +32,16 @@ export function PhotoReader({ onRead }: Props) {
   const statusId = useId();
   const pasteId = useId();
 
-  /** Run the trained model on label text; fall back to the simple reader if it finds nothing. */
-  async function readText(text: string, source: ModelResult["source"]) {
-    setStatus({ kind: "reading", progress: 1, step: "Reading the label" });
-    const { loadReader } = await import("../ml/loadReader");
-    const reader = await loadReader();
-    const t0 = performance.now();
-    const reading = reader.read(text);
-    const ms = performance.now() - t0;
+  /** Show a reading and fill in the form; fall back to the simple reader if the model found nothing. */
+  function finish(reading: Reading, text: string, source: ModelResult["source"], version: string, ms: number,
+                  passes: ModelResult["passes"] = []) {
     let composition = toLabelText(reading.sections);
     let usedFallback = false;
     if (!composition) {
       composition = extractComposition(text) ?? "";
       usedFallback = Boolean(composition);
     }
-    setResult({ reading, text, source, usedFallback, version: reader.version, ms });
+    setResult({ reading, text, source, usedFallback, version, ms, passes });
     if (!composition) {
       setStatus({
         kind: "error",
@@ -59,6 +56,20 @@ export function PhotoReader({ onRead }: Props) {
     setStatus({ kind: "done" });
   }
 
+  /** Run the trained model on pasted label text. */
+  async function readText(text: string) {
+    setStatus({ kind: "reading", progress: 1, step: "Reading the label" });
+    const { loadReader } = await import("../ml/loadReader");
+    const reader = await loadReader();
+    const t0 = performance.now();
+    const reading = reader.read(text);
+    finish(reading, text, "text", reader.version, performance.now() - t0);
+  }
+
+  /**
+   * OCR the photo and read it. If the model flags the reading, OCR a cleaned-up copy too
+   * and keep whichever reading the model trusts more (ml/weft_ml/enhance.py measures this).
+   */
   async function readPhoto(file: File | Blob | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -72,12 +83,34 @@ export function PhotoReader({ onRead }: Props) {
     setResult(null);
     setStatus({ kind: "reading", progress: 0, step: "Reading the text" });
     try {
-      const [{ readLabelPhoto }, { loadReader }] = await Promise.all([import("../lib/ocr"), import("../ml/loadReader")]);
-      void loadReader(); // start downloading the model while OCR runs
-      const text = await readLabelPhoto(file as File, (progress) =>
-        setStatus({ kind: "reading", progress, step: "Reading the text" }),
-      );
-      await readText(text, "photo");
+      const [{ openLabelOcr }, { loadReader }, { CASCADE }] = await Promise.all([
+        import("../lib/ocr"), import("../ml/loadReader"), import("../lib/enhance"),
+      ]);
+      const readerReady = loadReader(); // download the model while OCR starts
+      const ocr = await openLabelOcr(file);
+      try {
+        const reader = await readerReady;
+        const tries: { prep: Variant; text: string; reading: Reading; ms: number }[] = [];
+        for (const prep of CASCADE) {
+          const step = prep === "base" ? "Reading the text" : "Hard to read: trying a cleaned-up copy";
+          setStatus({ kind: "reading", progress: 0, step });
+          const text = await ocr.read(prep, (progress) => setStatus({ kind: "reading", progress, step }));
+          const t0 = performance.now();
+          const reading = reader.read(text);
+          tries.push({ prep, text, reading, ms: performance.now() - t0 });
+          if (!reading.needsReview) break;
+        }
+        const best = tries.reduce((a, b) =>
+          Number(!b.reading.needsReview) > Number(!a.reading.needsReview) ||
+          (b.reading.needsReview === a.reading.needsReview && b.reading.confidence > a.reading.confidence)
+            ? b
+            : a,
+        );
+        const passes = tries.map((t) => ({ prep: t.prep, confidence: t.reading.confidence, needsReview: t.reading.needsReview, chosen: t === best }));
+        finish(best.reading, best.text, "photo", reader.version, best.ms, passes);
+      } finally {
+        void ocr.close();
+      }
     } catch {
       setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
     }
@@ -96,7 +129,7 @@ export function PhotoReader({ onRead }: Props) {
     if (!pasted.trim()) return;
     setResult(null);
     try {
-      await readText(pasted, "text");
+      await readText(pasted);
     } catch {
       setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
     }

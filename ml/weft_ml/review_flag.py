@@ -29,9 +29,22 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--split", default="test")
     ap.add_argument("--data", type=Path, default=DATA)
+    ap.add_argument("--system", default="web", choices=["web", "reader", "transformer"])
+    ap.add_argument("--transformer", type=Path, default=None)
     args = ap.parse_args()
 
-    reader = WebReader.from_file()
+    if args.system == "web":
+        reader = WebReader.from_file()
+    elif args.system == "reader":
+        from .models.reader import LabelReader
+        from .evaluate import MODEL
+
+        reader = LabelReader.load(MODEL)
+    else:
+        from .transformer.model import TransformerReader
+        from .evaluate import TRANSFORMER
+
+        reader = TransformerReader.load(args.transformer or TRANSFORMER)
     examples = list(load_examples(args.data / f"{args.split}.jsonl"))
     by_noise: dict[str, list[tuple[bool, bool]]] = {}
     rows = []
@@ -53,7 +66,7 @@ def main() -> None:
         )
 
     lines = [
-        f"# Review flag: {args.split} split (browser model, OCR input)",
+        f"# Review flag: {args.split} split ({ {'web': 'browser model', 'reader': 'full classical model', 'transformer': 'transformer tagger'}[args.system] }, OCR input)",
         "",
         "| Labels | n | Exact match | Flagged for checking | Exact match when not flagged | Errors caught |",
         "|---|---|---|---|---|---|",
@@ -64,7 +77,8 @@ def main() -> None:
             lines.append(f"| {noise.capitalize()} photos | " + " | ".join(stats(by_noise[noise])) + " |")
     report = "\n".join(lines) + "\n"
     REPORTS.mkdir(exist_ok=True)
-    (REPORTS / f"review-flag-{args.split}.md").write_text(report)
+    suffix = "" if args.system == "web" else f"-{args.system}"
+    (REPORTS / f"review-flag-{args.split}{suffix}.md").write_text(report)
     print(report)
 
 

@@ -13,6 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+transformer = ["torch>=2.2", "transformers>=4.44"]
 
 [tool.setuptools.packages.find]
 include = ["weft_ml*"]

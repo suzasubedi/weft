@@ -141,3 +141,40 @@ def test_web_export_reads_like_the_trained_model():
     for text in ["60% COTTON / COTON\n40% POLYESTER", "SHELL\n100% POLYESTER\nLINING\n100% VISCOSE",
                  "Baumwolle 95% Elasthan 5%", "C0TTON 6O%  POLYESTFR 4O%"]:
         assert web.read(text).composition == full.read(text).composition
+
+
+# ---------------------------------------------------------------- image clean-up and the OCR cascade
+
+def test_median_removes_specks_and_blur_keeps_flat_images_flat():
+    import numpy as np
+
+    from weft_ml.enhance import box_blur, median3
+
+    g = np.full((9, 9), 200.0)
+    g[4, 4] = 0.0
+    assert median3(g)[4, 4] == 200.0
+    assert np.allclose(box_blur(np.full((7, 11), 123.0), 3), 123.0)
+
+
+def test_flatten_evens_out_shading():
+    import numpy as np
+
+    from weft_ml.enhance import flatten
+
+    shade = np.tile(np.linspace(80, 240, 120), (80, 1))  # dark on the left, light on the right
+    flat = flatten(shade, 15)
+    assert flat.std() < shade.std() / 5            # edges keep a little shading
+    assert flat[:, 30:90].std() < 1                # away from the edges it's gone
+
+
+def test_cascade_stops_early_and_prefers_unflagged_confident_readings():
+    from types import SimpleNamespace as R
+
+    from weft_ml.enhance import cascade
+
+    fine = {"base": R(needs_review=False, confidence=0.6), "flat": R(needs_review=False, confidence=0.99)}
+    assert cascade(fine, ("base", "flat")) == (fine["base"], 1)
+    hard = {"base": R(needs_review=True, confidence=0.9), "flat": R(needs_review=False, confidence=0.7)}
+    assert cascade(hard, ("base", "flat")) == (hard["flat"], 2)
+    both = {"base": R(needs_review=True, confidence=0.4), "flat": R(needs_review=True, confidence=0.3)}
+    assert cascade(both, ("base", "flat")) == (both["base"], 2)

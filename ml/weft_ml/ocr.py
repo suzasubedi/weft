@@ -34,11 +34,16 @@ def tesseract_available() -> bool:
 
 
 def ocr_image(img: Image.Image, lang: str = "eng", psm: int = 6) -> str:
+    return tesseract_stdout(prepare(img), lang, psm)
+
+
+def tesseract_stdout(img: Image.Image, lang: str = "eng", psm: int = 6) -> str:
+    """OCR an image that is already prepared."""
     if not tesseract_available():
         raise RuntimeError("Tesseract isn't installed. On a Mac: brew install tesseract")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "label.png"
-        prepare(img).save(path)
+        img.save(path)
         result = subprocess.run(
             ["tesseract", str(path), "stdout", "-l", lang, "--psm", str(psm)],
             capture_output=True, text=True, timeout=60,

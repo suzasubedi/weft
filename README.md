@@ -14,7 +14,7 @@ Clothing labels tell you exactly what a garment is made of, but almost nobody kn
 
 Care labels are hard to read from a photo: many languages on one label, faded print, shell and lining sections, and OCR that turns `65%` into `65 95`. The [`ml/`](ml/) folder builds a trained label reader for this, with a synthetic data engine (labels rendered as photos in 10 languages, then really OCR'd) and an evaluation harness.
 
-**The model runs on the website.** "Snap the label" reads the photo with OCR, then the trained reader runs in the browser: a compressed 300 KB model, ported to TypeScript and tested to give identical answers to the Python version on all 900 dev and test labels. It shows what it tagged, explains any repairs it made, and asks for a check when it isn't sure.
+**The model runs on the website.** "Snap the label" reads the photo with OCR, then the trained reader runs in the browser: a compressed 300 KB model, ported to TypeScript and tested to give identical answers to the Python version on all 900 dev and test labels. It shows what it tagged, explains any repairs it made, and asks for a check when it isn't sure. When the first reading is flagged, it runs OCR again on a cleaned-up copy of the photo and keeps whichever reading it trusts more.
 
 | On 600 held-out labels, in typefaces never seen in training | Exact match |
 |---|---|
@@ -22,8 +22,9 @@ Care labels are hard to read from a photo: many languages on one label, faded pr
 | **Trained reader** | **77.2%** (97–98% on clean or mildly damaged photos) |
 | Trained reader, compressed for the browser | 76.8% |
 | ...on the labels it doesn't flag for checking | **98.9%** (flags 134 of its 139 mistakes) |
+| **+ OCR cascade** (cleaned-up second pass when a reading is flagged) | **83.3%** (heavily damaged photos 28% → 50%) |
 
-These results are on synthetic data; a real-photo test set is next. Details, method and limitations: [ml/README.md](ml/README.md) and [ml/MODEL_CARD.md](ml/MODEL_CARD.md).
+An upper-bound test showed that even a perfect tagger would barely help (79.0% vs 78.7% on dev): the errors come from OCR. That's why the cascade improves the OCR input rather than using a bigger model. These results are on synthetic data; a real-photo test set is next. Details, method and limitations: [ml/README.md](ml/README.md) and [ml/MODEL_CARD.md](ml/MODEL_CARD.md).
 
 ## Design
 

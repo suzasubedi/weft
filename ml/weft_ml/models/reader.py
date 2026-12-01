@@ -97,6 +97,15 @@ def parse_pct(text: str) -> float | None:
     return value if 0 < value <= 100 else None
 
 
+def repair_bio(tokens: list[Token], tags: list[str]) -> list[str]:
+    """Fix invalid BIO sequences: an I- tag with nothing to continue becomes a B- tag."""
+    tags = list(tags)
+    for i, t in enumerate(tags):
+        if t.startswith("I-") and (i == 0 or tags[i - 1][2:] != t[2:] or tokens[i - 1].line != tokens[i].line):
+            tags[i] = "B-" + t[2:]
+    return tags
+
+
 # ---------------------------------------------------------------- the model
 
 class LabelReader:
@@ -173,17 +182,18 @@ class LabelReader:
         tokens = tokenize(text)
         if not tokens:
             return [], [], []
+        tags, confs = self.tag_tokens(tokens)
+        return tokens, repair_bio(tokens, tags), confs
+
+    def tag_tokens(self, tokens: list[Token]) -> tuple[list[str], list[float]]:
+        """A BIO tag and its probability for each token. Other taggers (the transformer) override this."""
         probs = self.tagger.predict_proba(sentence_features(tokens))
         classes = list(self.tagger.classes_)
         tags, confs = [], []
         for row in probs:
             k = int(row.argmax())
             tags.append(classes[k]); confs.append(float(row[k]))
-        # Repair invalid BIO sequences: an I- tag with nothing to continue becomes a B- tag.
-        for i, t in enumerate(tags):
-            if t.startswith("I-") and (i == 0 or tags[i - 1][2:] != t[2:] or tokens[i - 1].line != tokens[i].line):
-                tags[i] = "B-" + t[2:]
-        return tokens, tags, confs
+        return tags, confs
 
     def entities(self, text: str) -> list[Entity]:
         tokens, tags, confs = self.tag(text)
