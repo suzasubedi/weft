@@ -1,3 +1,4 @@
 # The Python ML pipeline isn't part of the website. Leaving it out stops Vercel from
 # mistaking the project for a Python app (the browser model lives in public/models).
-ml
+# The leading slash matters: a bare "ml" would also remove src/ml, the website's model code.
+/ml
