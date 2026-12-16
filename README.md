@@ -2,7 +2,7 @@
 
 Paste a product link, take a photo of the care label, or type what it says (`60% cotton, 40% polyester`). Weft gives the item an A–E sustainability grade, shows what's driving it, and suggests specific lower-impact products to buy instead.
 
-**Live demo:** _add your URL here after deploying_
+**Live demo:** [weft-five.vercel.app](https://weft-five.vercel.app). Try **Snap the label → Shell and lining** to see the trained label reader at work.
 
 ![Screenshot of Weft](docs/screenshot.png)
 
@@ -25,6 +25,17 @@ Care labels are hard to read from a photo: many languages on one label, faded pr
 | **+ OCR cascade** (cleaned-up second pass when a reading is flagged) | **83.3%** (heavily damaged photos 28% → 50%) |
 
 An upper-bound test showed that even a perfect tagger would barely help (79.0% vs 78.7% on dev): the errors come from OCR. That's why the cascade improves the OCR input rather than using a bigger model. These results are on synthetic data; a real-photo test set is next. Details, method and limitations: [ml/README.md](ml/README.md) and [ml/MODEL_CARD.md](ml/MODEL_CARD.md).
+
+## Data analysis: does Zara's eco label mean better materials?
+
+[`analysis/zara-eco-claims/`](analysis/zara-eco-claims/) is a study of 276 real Zara items (public dataset, November 2020), comparing pieces sold under Zara's "Join Life" eco label with the rest. It is written in SQL (SQLite) and Python. Every item is graded with Weft's own scoring, and the results appear on the site as an interactive section ("Join Life, Investigated").
+
+- **The care label shows no difference.** As the label reads, eco and regular items score the same: 25.7 vs 25.1 (difference +0.5, 95% CI −2.6 to +3.9). The label records organic cotton as plain "cotton".
+- **The advantage is all in the claim.** With each eco claim applied, eco items score **+26.5 points** higher (95% CI +22.3 to +30.6).
+- **Many still grade low.** 48% of eco items still grade D or E, and many claims cover only part of the garment.
+- **No green premium.** Eco items cost **27% less** than regular items in the same category (log-price regression with category fixed effects).
+
+Method, decisions (such as how "at least 50% organic cotton" is applied) and limitations are in the [full write-up](analysis/zara-eco-claims/README.md).
 
 ## Design
 

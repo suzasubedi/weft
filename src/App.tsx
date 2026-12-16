@@ -14,6 +14,7 @@ import { Lookbook } from "./components/Lookbook";
 import { FibreEdit } from "./components/FibreEdit";
 import { BrandIndex } from "./components/BrandIndex";
 import { Methodology } from "./components/Methodology";
+import { ZaraStudy } from "./components/ZaraStudy";
 
 export function App() {
   const [brandId, setBrandId] = useState("zara");
@@ -102,6 +103,8 @@ export function App() {
             goToCheck();
           }}
         />
+        <ZaraStudy />
+
         <Methodology />
       </main>
 

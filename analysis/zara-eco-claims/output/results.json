@@ -1,0 +1,795 @@
+{
+  "source": "Fast Fashion Eco Commitment Dataset, Zenodo 4261101 (CC BY 1.0)",
+  "fibre_map_notes": {
+    "poliamida": "polyamide",
+    "fibra metalizada": "metallised yarn, usually coated polyester film; scored as polyester",
+    "camello": "camel hair; no benchmark class, scored as wool (closest animal fibre)"
+  },
+  "n_eco": 86,
+  "n_regular": 153,
+  "tests": {
+    "score_labelled": {
+      "eco_mean": 25.662790697674417,
+      "regular_mean": 25.124183006535947,
+      "diff": 0.5386076911384698,
+      "ci_low": -2.592105563155494,
+      "ci_high": 3.900778993768049,
+      "p_permutation": 0.7145285471452855,
+      "p_mann_whitney": 0.08750571015266267,
+      "eco_median": 22.0,
+      "regular_median": 23.0
+    },
+    "score_claimed": {
+      "eco_mean": 51.651162790697676,
+      "regular_mean": 25.124183006535947,
+      "diff": 26.52697978416173,
+      "ci_low": 22.30109819121447,
+      "ci_high": 30.557683538531695,
+      "p_permutation": 9.999000099990002e-05,
+      "p_mann_whitney": 2.3911967013955352e-24,
+      "eco_median": 54.0,
+      "regular_median": 23.0
+    },
+    "synthetic_share": {
+      "eco_mean": 20.488372093023255,
+      "regular_mean": 61.189542483660134,
+      "diff": -40.701170390636875,
+      "ci_low": -50.232890636874906,
+      "ci_high": -30.808716180270558,
+      "p_permutation": 9.999000099990002e-05,
+      "p_mann_whitney": 1.6664726774717187e-10,
+      "eco_median": 4.0,
+      "regular_median": 77.0
+    },
+    "price_eur": {
+      "eco_mean": 14.523488372093023,
+      "regular_mean": 19.65535947712418,
+      "diff": -5.131871105031156,
+      "ci_low": -6.751724122207014,
+      "ci_high": -3.5421190150478727,
+      "p_permutation": 9.999000099990002e-05,
+      "p_mann_whitney": 7.500813749439044e-09,
+      "eco_median": 12.99,
+      "regular_median": 15.99
+    }
+  },
+  "blends": {
+    "eco_pct": 37.2093023255814,
+    "regular_pct": 33.33333333333333,
+    "p_fisher": 0.57308696525807
+  },
+  "pct_grade_a_or_b": {
+    "eco": 38.372093023255815,
+    "regular": 1.3071895424836601
+  },
+  "price": {
+    "by_eco_and_category": {
+      "premium_pct": -26.620470967490416,
+      "ci_low": -33.648803465904756,
+      "ci_high": -18.84765366264334,
+      "p": 1.685596355298519e-09,
+      "n": 239,
+      "baseline_category": "Dresses",
+      "columns": [
+        "const",
+        "eco",
+        "cat:Other",
+        "cat:Skirts",
+        "cat:Tops",
+        "cat:Trousers & shorts"
+      ],
+      "coef": {
+        "const": 2.7907597260377948,
+        "eco": -0.3095251852812035,
+        "cat:Other": -0.35235057713079887,
+        "cat:Skirts": 0.30697094195835256,
+        "cat:Tops": 0.1688375424121566,
+        "cat:Trousers & shorts": 0.07298533378674753
+      }
+    },
+    "controlling_for_fibre_score": {
+      "premium_pct": -30.22082324113795,
+      "ci_low": -38.82239989957604,
+      "ci_high": -20.40986404906767,
+      "p": 8.272109720483371e-08,
+      "n": 239,
+      "baseline_category": "Dresses",
+      "columns": [
+        "const",
+        "eco",
+        "cat:Other",
+        "cat:Skirts",
+        "cat:Tops",
+        "cat:Trousers & shorts",
+        "score_claimed"
+      ],
+      "coef": {
+        "const": 2.739594315274884,
+        "eco": -0.3598345479651204,
+        "cat:Other": -0.35461977515494003,
+        "cat:Skirts": 0.32565129758343375,
+        "cat:Tops": 0.16476216159656043,
+        "cat:Trousers & shorts": 0.08383876376825056,
+        "score_claimed": 0.0019267333271288571
+      }
+    }
+  },
+  "price_vs_score_spearman": {
+    "rho": -0.1203562067601258,
+    "p": 0.06321657687500015
+  },
+  "sensitivity_viscose_as_ecovero": {
+    "eco_mean": 52.7093023255814,
+    "regular_mean": 25.124183006535947,
+    "diff": 27.58511931904545,
+    "ci_low": 23.69699422404621,
+    "ci_high": 31.3078355373157,
+    "p_permutation": 9.999000099990002e-05,
+    "p_mann_whitney": 2.3909085187096142e-31,
+    "eco_median": 54.0,
+    "regular_median": 23.0
+  },
+  "queries": {
+    "coverage": [
+      {
+        "eco": 1,
+        "items": 94,
+        "with_composition": 86,
+        "missing_composition": 8,
+        "pct_missing": 8.5
+      },
+      {
+        "eco": 0,
+        "items": 182,
+        "with_composition": 153,
+        "missing_composition": 29,
+        "pct_missing": 15.9
+      }
+    ],
+    "headline": [
+      {
+        "eco": 1,
+        "n": 86,
+        "mean_score_labelled": 25.7,
+        "mean_score_claimed": 51.7,
+        "mean_synthetic_pct": 20.5,
+        "pct_blends": 37.2,
+        "mean_price_eur": 14.52
+      },
+      {
+        "eco": 0,
+        "n": 153,
+        "mean_score_labelled": 25.1,
+        "mean_score_claimed": 25.1,
+        "mean_synthetic_pct": 61.2,
+        "pct_blends": 33.3,
+        "mean_price_eur": 19.66
+      }
+    ],
+    "grades": [
+      {
+        "eco": 1,
+        "grade": "B",
+        "n": 33,
+        "pct": 38.4
+      },
+      {
+        "eco": 1,
+        "grade": "C",
+        "n": 12,
+        "pct": 14.0
+      },
+      {
+        "eco": 1,
+        "grade": "D",
+        "n": 20,
+        "pct": 23.3
+      },
+      {
+        "eco": 1,
+        "grade": "E",
+        "n": 21,
+        "pct": 24.4
+      },
+      {
+        "eco": 0,
+        "grade": "B",
+        "n": 2,
+        "pct": 1.3
+      },
+      {
+        "eco": 0,
+        "grade": "C",
+        "n": 2,
+        "pct": 1.3
+      },
+      {
+        "eco": 0,
+        "grade": "E",
+        "n": 149,
+        "pct": 97.4
+      }
+    ],
+    "claim_coverage": [
+      {
+        "covered": "90-100%",
+        "n": 36,
+        "mean_score": 67.9
+      },
+      {
+        "covered": "50-89%",
+        "n": 26,
+        "mean_score": 42.0
+      },
+      {
+        "covered": "under 50%",
+        "n": 19,
+        "mean_score": 41.9
+      },
+      {
+        "covered": "water (no fibre claim)",
+        "n": 5,
+        "mean_score": 22.0
+      }
+    ],
+    "still_low": [
+      {
+        "item_code": 100044,
+        "item_name": "VESTIDO MIDI ESTAMPADO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 19.99
+      },
+      {
+        "item_code": 100054,
+        "item_name": "VESTIDO CAMISERO ESTAMPADO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 15.99
+      },
+      {
+        "item_code": 300036,
+        "item_name": "FALDA BERMUDA ESTAMPADA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 7.99
+      },
+      {
+        "item_code": 300037,
+        "item_name": "FALDA BERMUDA ESTAMPADA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 7.99
+      },
+      {
+        "item_code": 300038,
+        "item_name": "FALDA BERMUDA ESTAMPADA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 7.99
+      },
+      {
+        "item_code": 300039,
+        "item_name": "FALDA BERMUDA ESTAMPADA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 7.99
+      },
+      {
+        "item_code": 300040,
+        "item_name": "FALDA BERMUDA ESTAMPADA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% viscosa Join Life.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 20.0,
+        "grade_claimed": "E",
+        "price_eur": 7.99
+      },
+      {
+        "item_code": 400012,
+        "item_name": "CAMISETA PREMIUM QUALITY",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for water: producido utilizando menos agua.",
+        "claim_share": 0.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 22.0,
+        "grade_claimed": "E",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 400013,
+        "item_name": "CAMISETA PREMIUM QUALITY",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for water: producido utilizando menos agua.",
+        "claim_share": 0.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 22.0,
+        "grade_claimed": "E",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 400014,
+        "item_name": "CAMISETA PREMIUM QUALITY",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for water: producido utilizando menos agua.",
+        "claim_share": 0.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 22.0,
+        "grade_claimed": "E",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 400015,
+        "item_name": "CAMISETA PREMIUM QUALITY",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for water: producido utilizando menos agua.",
+        "claim_share": 0.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 22.0,
+        "grade_claimed": "E",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 400016,
+        "item_name": "CAMISETA PREMIUM QUALITY",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for water: producido utilizando menos agua.",
+        "claim_share": 0.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 22.0,
+        "grade_claimed": "E",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 300009,
+        "item_name": "SHORTS PUNTO TACTO SUAVE",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 80.0,
+        "score_claimed": 31.0,
+        "grade_claimed": "E",
+        "price_eur": 17.95
+      },
+      {
+        "item_code": 100000,
+        "item_name": "VESTIDO ESTAMPADO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% ECOVERO™ Viscose.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 15.99
+      },
+      {
+        "item_code": 300000,
+        "item_name": "FALDA MINI RAYA DIPLMATICA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 67.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 300001,
+        "item_name": "FALDA MINI RAYA DIPLMATICA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 67.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 300002,
+        "item_name": "FALDA MINI RAYA DIPLMATICA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 67.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 300028,
+        "item_name": "BERMUDA CUADROS",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 66.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 22.95
+      },
+      {
+        "item_code": 500003,
+        "item_name": "PANTALÓN ANCHO FULL LENGTH",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 69.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 12.99
+      },
+      {
+        "item_code": 500006,
+        "item_name": "PANTALÓN ANCHO FULL LENGTH",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 69.0,
+        "score_claimed": 33.0,
+        "grade_claimed": "E",
+        "price_eur": 12.99
+      },
+      {
+        "item_code": 300021,
+        "item_name": "SHORTS CUADROS",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 68.0,
+        "score_claimed": 34.0,
+        "grade_claimed": "E",
+        "price_eur": 9.99
+      },
+      {
+        "item_code": 300022,
+        "item_name": "BERMUDA RECTA",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 82.0,
+        "score_claimed": 35.0,
+        "grade_claimed": "D",
+        "price_eur": 9.99
+      },
+      {
+        "item_code": 300035,
+        "item_name": "FALDA PANTALÓN",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 82.0,
+        "score_claimed": 35.0,
+        "grade_claimed": "D",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 500011,
+        "item_name": "PANTALÓN JOGGING",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% TENCEL™ Lyocell.",
+        "claim_share": 28.0,
+        "synthetic_pct": 2.0,
+        "score_claimed": 37.0,
+        "grade_claimed": "D",
+        "price_eur": 15.99
+      },
+      {
+        "item_code": 500028,
+        "item_name": "PANTALÓN ZW JOGGING",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 30% TENCEL™ Lyocell.",
+        "claim_share": 28.0,
+        "synthetic_pct": 2.0,
+        "score_claimed": 37.0,
+        "grade_claimed": "D",
+        "price_eur": 15.99
+      },
+      {
+        "item_code": 500033,
+        "item_name": "PANTALÓN PITILLO",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 33.0,
+        "score_claimed": 37.0,
+        "grade_claimed": "D",
+        "price_eur": 12.99
+      },
+      {
+        "item_code": 100031,
+        "item_name": "VESTIDO ESTAMPADO ANIMAL",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 100.0,
+        "score_claimed": 42.0,
+        "grade_claimed": "D",
+        "price_eur": 19.99
+      },
+      {
+        "item_code": 100037,
+        "item_name": "VESTIDO FLUIDO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 100.0,
+        "score_claimed": 42.0,
+        "grade_claimed": "D",
+        "price_eur": 12.99
+      },
+      {
+        "item_code": 100045,
+        "item_name": "VESTIDO FLUIDO DRAPEADO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 25% poliester reciclado.",
+        "claim_share": 25.0,
+        "synthetic_pct": 100.0,
+        "score_claimed": 42.0,
+        "grade_claimed": "D",
+        "price_eur": 12.99
+      },
+      {
+        "item_code": 100040,
+        "item_name": "VESTIDO ESTAMPADO",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: 100% ECOVERO™ Viscose.",
+        "claim_share": 100.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 45.0,
+        "grade_claimed": "D",
+        "price_eur": 19.99
+      },
+      {
+        "item_code": 300015,
+        "item_name": "FALDA FELPA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 30.0,
+        "score_claimed": 45.0,
+        "grade_claimed": "D",
+        "price_eur": 12.95
+      },
+      {
+        "item_code": 300016,
+        "item_name": "FALDA FELPA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 30.0,
+        "score_claimed": 45.0,
+        "grade_claimed": "D",
+        "price_eur": 12.95
+      },
+      {
+        "item_code": 300017,
+        "item_name": "FALDA FELPA",
+        "category": "Skirts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 30.0,
+        "score_claimed": 45.0,
+        "grade_claimed": "D",
+        "price_eur": 12.95
+      },
+      {
+        "item_code": 500026,
+        "item_name": "PANTALÓN TRAJE CUADROS",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% poliester reciclado.",
+        "claim_share": 50.0,
+        "synthetic_pct": 69.0,
+        "score_claimed": 46.0,
+        "grade_claimed": "D",
+        "price_eur": 9.99
+      },
+      {
+        "item_code": 400017,
+        "item_name": "TOP CAPUCHA LIMITLESS CONTOUR COLLECTION",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% poliamida reciclada.",
+        "claim_share": 50.0,
+        "synthetic_pct": 100.0,
+        "score_claimed": 47.0,
+        "grade_claimed": "D",
+        "price_eur": 15.95
+      },
+      {
+        "item_code": 400018,
+        "item_name": "TOP LIMITLESS CONTOUR COLLECTION",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% poliamida reciclada.",
+        "claim_share": 50.0,
+        "synthetic_pct": 100.0,
+        "score_claimed": 47.0,
+        "grade_claimed": "D",
+        "price_eur": 12.95
+      },
+      {
+        "item_code": 100022,
+        "item_name": "VESTIDO VOLUMEN",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 48.0,
+        "grade_claimed": "D",
+        "price_eur": 15.99
+      },
+      {
+        "item_code": 100048,
+        "item_name": "VESTIDO HALTER",
+        "category": "Dresses",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 48.0,
+        "grade_claimed": "D",
+        "price_eur": 9.99
+      },
+      {
+        "item_code": 400048,
+        "item_name": "CAMISETA UNISEX COLABORACIÓN COCO CAPITAN",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 48.0,
+        "grade_claimed": "D",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 400051,
+        "item_name": "CAMISETA UNISEX COLABORACIÓN COCO CAPITAN",
+        "category": "Tops",
+        "claim": "JOIN LIFE Care for fiber: al menos 50% algodon organico.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 48.0,
+        "grade_claimed": "D",
+        "price_eur": 19.95
+      },
+      {
+        "item_code": 500022,
+        "item_name": "PANTALÓN JOGGING",
+        "category": "Trousers & shorts",
+        "claim": "JOIN LIFE Care for fiber: 100% TENCEL™ Lyocell.",
+        "claim_share": 50.0,
+        "synthetic_pct": 0.0,
+        "score_claimed": 49.0,
+        "grade_claimed": "D",
+        "price_eur": 15.99
+      }
+    ],
+    "by_category": [
+      {
+        "category": "Tops",
+        "n_eco": 44,
+        "n_regular": 65,
+        "score_eco": 60.8,
+        "score_regular": 24.6,
+        "price_eco": 15.29,
+        "price_regular": 20.51
+      },
+      {
+        "category": "Dresses",
+        "n_eco": 15,
+        "n_regular": 36,
+        "score_eco": 50.7,
+        "score_regular": 27.4,
+        "price_eco": 13.66,
+        "price_regular": 16.29
+      },
+      {
+        "category": "Trousers & shorts",
+        "n_eco": 12,
+        "n_regular": 31,
+        "score_eco": 38.1,
+        "score_regular": 24.4,
+        "price_eco": 14.48,
+        "price_regular": 17.69
+      },
+      {
+        "category": "Skirts",
+        "n_eco": 12,
+        "n_regular": 19,
+        "score_eco": 30.8,
+        "score_regular": 24.6,
+        "price_eco": 13.22,
+        "price_regular": 27.75
+      }
+    ],
+    "fibres": [
+      {
+        "fibre_id": "polyester",
+        "pct_of_all_fibre": 40.3,
+        "pct_eco": 15.4,
+        "pct_regular": 54.2
+      },
+      {
+        "fibre_id": "cotton",
+        "pct_of_all_fibre": 25.5,
+        "pct_eco": 55.2,
+        "pct_regular": 8.9
+      },
+      {
+        "fibre_id": "viscose",
+        "pct_of_all_fibre": 22.0,
+        "pct_eco": 14.3,
+        "pct_regular": 26.4
+      },
+      {
+        "fibre_id": "nylon",
+        "pct_of_all_fibre": 3.9,
+        "pct_eco": 2.7,
+        "pct_regular": 4.6
+      },
+      {
+        "fibre_id": "lyocell",
+        "pct_of_all_fibre": 3.6,
+        "pct_eco": 6.2,
+        "pct_regular": 2.2
+      },
+      {
+        "fibre_id": "elastane",
+        "pct_of_all_fibre": 1.7,
+        "pct_eco": 2.1,
+        "pct_regular": 1.4
+      },
+      {
+        "fibre_id": "linen",
+        "pct_of_all_fibre": 1.4,
+        "pct_eco": 3.7,
+        "pct_regular": 0.1
+      },
+      {
+        "fibre_id": "acrylic",
+        "pct_of_all_fibre": 0.7,
+        "pct_eco": 0.2,
+        "pct_regular": 1.0
+      },
+      {
+        "fibre_id": "cupro",
+        "pct_of_all_fibre": 0.4,
+        "pct_eco": null,
+        "pct_regular": 0.7
+      },
+      {
+        "fibre_id": "modal",
+        "pct_of_all_fibre": 0.3,
+        "pct_eco": null,
+        "pct_regular": 0.4
+      },
+      {
+        "fibre_id": "wool",
+        "pct_of_all_fibre": 0.2,
+        "pct_eco": 0.2,
+        "pct_regular": 0.2
+      }
+    ]
+  }
+}

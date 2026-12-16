@@ -5,6 +5,7 @@ const LINKS = [
   { href: "#lookbook", label: "Lookbook" },
   { href: "#fibres", label: "Fibres" },
   { href: "#brands", label: "Brands" },
+  { href: "#investigation", label: "Investigation" },
   { href: "#method", label: "Method" },
 ];
 
