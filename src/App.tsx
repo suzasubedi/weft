@@ -15,6 +15,7 @@ import { FibreEdit } from "./components/FibreEdit";
 import { BrandIndex } from "./components/BrandIndex";
 import { Methodology } from "./components/Methodology";
 import { ZaraStudy } from "./components/ZaraStudy";
+import { ModelStory } from "./components/ModelStory";
 
 export function App() {
   const [brandId, setBrandId] = useState("zara");
@@ -92,6 +93,8 @@ export function App() {
             </div>
           </div>
         </section>
+
+        <ModelStory />
 
         <Lookbook onCheck={(value, cat) => checkComposition(value, cat)} />
         <FibreEdit onTry={(value) => checkComposition(value)} />

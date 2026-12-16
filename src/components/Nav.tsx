@@ -2,6 +2,7 @@ import { SITE } from "../site";
 
 const LINKS = [
   { href: "#check", label: "Check" },
+  { href: "#model", label: "Model" },
   { href: "#lookbook", label: "Lookbook" },
   { href: "#fibres", label: "Fibres" },
   { href: "#brands", label: "Brands" },
