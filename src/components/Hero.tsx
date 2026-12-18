@@ -5,6 +5,7 @@ import { GRADE_BANDS, type ScoreResult } from "../lib/score";
 import { SITE } from "../site";
 import { ALTERNATIVES } from "../data/alternatives";
 import { BRANDS } from "../data/brands";
+import { COVER_PHOTO, photoUrl } from "../data/photos";
 import { ProductImage } from "./ProductImage";
 import { RotatingBadge } from "./RotatingBadge";
 
@@ -49,7 +50,6 @@ export function Hero({ fibres, result, product, brandName, category, composition
 
         <div className="hero-grid">
           <div className="cover-lines">
-            <p className="cover-kicker">Sustainability, graded like a magazine grades a look.</p>
             <p className="cover-headline">What is your wardrobe really made of?</p>
             <p className="cover-strap">Paste a link. Snap the label. Get the grade.</p>
             <div className="cover-actions">
@@ -81,10 +81,11 @@ export function Hero({ fibres, result, product, brandName, category, composition
               <ProductImage
                 className="cover-img"
                 src={product?.image}
-                alt={title}
+                alt={product ? title : COVER_PHOTO.alt}
                 material={lead?.material}
                 category={category}
                 swatchKey={composition}
+                fallbackSrc={photoUrl(COVER_PHOTO, 900, 1125)}
               />
               <ul className="cover-callouts" aria-label="Composition">
                 {fibres.slice(0, 3).map((f) => (

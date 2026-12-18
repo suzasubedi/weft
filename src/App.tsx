@@ -16,6 +16,7 @@ import { BrandIndex } from "./components/BrandIndex";
 import { Methodology } from "./components/Methodology";
 import { ZaraStudy } from "./components/ZaraStudy";
 import { ModelStory } from "./components/ModelStory";
+import { ALL_PHOTOS } from "./data/photos";
 
 export function App() {
   const [brandId, setBrandId] = useState("");
@@ -121,6 +122,15 @@ export function App() {
               Transparency data:{" "}
               <a href="https://www.fashionrevolution.org/fashion-transparency-index/">Fashion Transparency Index</a> by
               Fashion Revolution, licensed CC BY-NC 4.0. Fibre classes: MADE-BY Environmental Benchmark for Fibres.
+            </p>
+            <p>
+              Cover and fibre photos from <a href="https://unsplash.com/license">Unsplash</a> by{" "}
+              {[...new Set(ALL_PHOTOS.map((p) => p.by))].map((by, i, all) => (
+                <span key={by}>
+                  <a href={`https://unsplash.com/@${by}`}>@{by}</a>
+                  {i < all.length - 1 ? ", " : "."}
+                </span>
+              ))}
             </p>
             <p>
               Product photos belong to the brands and load from their sites. Ratings and products change, so check the

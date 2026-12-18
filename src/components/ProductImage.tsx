@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Category } from "../data/alternatives";
 import type { Material } from "../data/materials";
+import { photoFor, photoUrl } from "../data/photos";
 import { backdropFor, colourFor, weaveFor } from "../lib/swatch";
 import { isPreview } from "./ProductLinkReader";
 import { Garment } from "./Garment";
@@ -15,6 +16,8 @@ interface Props {
   category?: Category | "";
   swatchKey: string;
   className?: string;
+  /** Photo to show when there is no product photo. Defaults to a photo of the main fibre. */
+  fallbackSrc?: string;
 }
 
 /** Remembers looked-up photos for the session so cards don't refetch. */
@@ -32,13 +35,17 @@ function lookupImage(pageUrl: string): Promise<string | undefined> {
 }
 
 /**
- * Shows the product photo when there is one, otherwise a drawn fabric swatch.
+ * Shows the product photo when there is one, otherwise a real photo of the main
+ * fibre (or the fallback given), and a drawn garment only if neither loads.
  * Photos load straight from the shop's image server; if it refuses (some block
  * other sites from showing their images), the swatch takes over.
  */
-export function ProductImage({ src, lookupUrl, alt, material, category, swatchKey, className }: Props) {
+export function ProductImage({ src, lookupUrl, alt, material, category, swatchKey, className, fallbackSrc }: Props) {
   const [found, setFound] = useState<string | undefined>(src);
   const [failed, setFailed] = useState(false);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const fibrePhoto = photoFor(material?.id);
+  const stand = fallbackSrc ?? (fibrePhoto ? photoUrl(fibrePhoto, 800, 1000) : undefined);
 
   useEffect(() => {
     setFound(src);
@@ -63,6 +70,18 @@ export function ProductImage({ src, lookupUrl, alt, material, category, swatchKe
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
+      />
+    );
+  }
+  if (stand && !fallbackFailed) {
+    return (
+      <img
+        className={className}
+        src={stand}
+        alt={fallbackSrc ? alt : (fibrePhoto?.alt ?? alt)}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFallbackFailed(true)}
       />
     );
   }

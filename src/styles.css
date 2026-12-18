@@ -1644,6 +1644,13 @@ select option {
   transition: transform 0.2s ease;
 }
 
+.swatch-photo {
+  display: block;
+  height: auto;
+  object-fit: cover;
+  background: #ece8e1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .swatch-card:hover .swatch-art {
     transform: rotate(-2deg) translateY(-4px);
