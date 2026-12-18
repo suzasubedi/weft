@@ -12,9 +12,9 @@ export interface Photo {
 }
 
 export const COVER_PHOTO: Photo = {
-  id: "1608748010899-18f300247112",
-  by: "khashi_photo",
-  alt: "A model in a camel coat over a beige turtleneck",
+  id: "1779912217721-a3cc453ae9d6",
+  by: "davidbvnjo",
+  alt: "A model with a platinum crop in a black satin look, in profile",
 };
 
 const P = {

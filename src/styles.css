@@ -2605,3 +2605,9 @@ select option {
 .anatomy-bar .fibre-photo {
   height: 100%;
 }
+
+.swap-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.65;
+}

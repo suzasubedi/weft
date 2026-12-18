@@ -215,7 +215,7 @@ export function guessCategoryFromUrl(url: string): Category | null {
 export function guessCategory(productName: string): Category | null {
   const text = productName.toLowerCase();
   for (const [category, words] of CATEGORY_WORDS) {
-    if (words.some((w) => new RegExp(`\\b${w.replace("-", "[- ]?")}\\b`).test(text))) return category;
+    if (words.some((w) => new RegExp(`\\b${w.replace("-", "[- ]?")}(s|es)?\\b`).test(text))) return category;
   }
   return null;
 }

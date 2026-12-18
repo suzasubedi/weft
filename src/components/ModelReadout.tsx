@@ -21,18 +21,47 @@ const sureness = (c: number) => (c > 0 ? `${Math.round(c * 100)}% sure` : "found
 
 const TAG_LABEL: Record<Entity["label"], string> = { PCT: "percentage", FIBRE: "fibre", PART: "garment part" };
 
-/** The text with every entity the tagger found marked up. */
+/**
+ * Care labels repeat each line in other languages after a slash ("29% COTTON / BAUMWOLLE").
+ * Returns the [start, end) ranges of those translations so the readout can hide them.
+ * The model still reads the whole label; this only tidies what's shown.
+ */
+export function translationRanges(text: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  let lineStart = 0;
+  for (const line of text.split("\n")) {
+    const slash = line.indexOf("/");
+    if (slash > 0 && line.slice(0, slash).trim()) {
+      let from = slash;
+      while (from > 0 && line[from - 1] === " ") from--;
+      ranges.push([lineStart + from, lineStart + line.length]);
+    }
+    lineStart += line.length + 1;
+  }
+  return ranges;
+}
+
+/** The text with every entity the tagger found marked up, translations left out. */
 function Highlighted({ text, entities }: { text: string; entities: Entity[] }) {
+  const hidden = translationRanges(text);
+  const isHidden = (i: number) => hidden.some(([a, b]) => i >= a && i < b);
+  /** Plain text between two positions, minus any hidden translations. */
+  const visible = (from: number, to: number) => {
+    let out = "";
+    for (let i = from; i < to; i++) if (!isHidden(i)) out += text[i];
+    return out;
+  };
+
   const parts: (string | Entity)[] = [];
   let at = 0;
   for (const e of [...entities].sort((a, b) => a.start - b.start)) {
     const end = e.end ?? e.start + e.text.length;
-    if (e.start < at) continue;
-    if (e.start > at) parts.push(text.slice(at, e.start));
+    if (e.start < at || isHidden(e.start)) continue;
+    if (e.start > at) parts.push(visible(at, e.start));
     parts.push(e);
     at = end;
   }
-  if (at < text.length) parts.push(text.slice(at));
+  if (at < text.length) parts.push(visible(at, text.length));
   return (
     <pre className="readout-text">
       {parts.map((p, i) =>
