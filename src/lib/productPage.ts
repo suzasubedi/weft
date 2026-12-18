@@ -1,6 +1,6 @@
 import { BRANDS } from "../data/brands.js";
-import type { Category } from "../data/alternatives.js";
-import { guessCategory } from "./alternatives.js";
+import type { Category, Fit } from "../data/alternatives.js";
+import { guessCategory, guessFit } from "./alternatives.js";
 import { extractComposition } from "./extractComposition.js";
 import { matchMaterial } from "./parseComposition.js";
 
@@ -16,6 +16,8 @@ export interface ProductInfo {
   /** Where the composition was found, so the UI can say how sure it is. */
   compositionSource?: "structured-data" | "page-text" | "page-data";
   category?: Category;
+  /** Who it's cut for, when the link, name or page says so. */
+  fit?: Fit;
 }
 
 /** Hostname fragments for the brands we have transparency data for. */
@@ -66,6 +68,8 @@ export function parseProductPage(html: string, url: string): ProductInfo {
   const image = absoluteImage(imageOf(product?.image) ?? metaContent(html, "og:image") ?? metaContent(html, "twitter:image"), url);
   const info: ProductInfo = { url, name, brandName, brandId, ...(image ? { image } : {}) };
   if (name) info.category = guessCategory(name) ?? undefined;
+  const fit = guessFit(url, name ?? "", statedGender(product));
+  if (fit) info.fit = fit;
 
   // 1. Structured data: a "Composition" property (Zara and others list it per garment part),
   //    schema.org Product.material, then the description.
@@ -142,6 +146,15 @@ function findJsonLdProduct(html: string): JsonNode | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+/** schema.org lets a product name its audience, e.g. audience.suggestedGender "female". */
+function statedGender(product: JsonNode | undefined): string {
+  if (!product) return "";
+  const audience = product.audience as JsonNode | undefined;
+  return [asString(audience?.suggestedGender), asString(product.gender), asString(audience?.audienceType)]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function walk(value: unknown): JsonNode[] {

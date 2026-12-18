@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { BRAND_BY_ID } from "./data/brands";
-import type { Category } from "./data/alternatives";
+import type { Category, Fit } from "./data/alternatives";
 import { parseComposition } from "./lib/parseComposition";
 import type { ProductInfo } from "./lib/productPage";
 import { scoreItem } from "./lib/score";
@@ -21,6 +21,7 @@ import { ALL_PHOTOS } from "./data/photos";
 export function App() {
   const [brandId, setBrandId] = useState("");
   const [category, setCategory] = useState<Category | "">("tee");
+  const [fit, setFit] = useState<Fit | "">("");
   const [composition, setComposition] = useState("60% cotton, 40% polyester");
   const [product, setProduct] = useState<ProductInfo | null>(null);
   const checkRef = useRef<HTMLElement>(null);
@@ -38,6 +39,7 @@ export function App() {
     setBrandId(info.brandId ?? "");
     if (info.composition) setComposition(info.composition);
     if (info.category) setCategory(info.category);
+    setFit(info.fit ?? "");
   }
 
   function checkComposition(value: string, cat?: Category) {
@@ -77,6 +79,8 @@ export function App() {
                 }}
                 category={category}
                 onCategoryChange={setCategory}
+                fit={fit}
+                onFitChange={setFit}
                 composition={composition}
                 onCompositionChange={(value) => {
                   setComposition(value);
@@ -88,6 +92,7 @@ export function App() {
                 result={result}
                 brand={brand}
                 category={category}
+                fit={fit}
                 product={product}
                 composition={composition}
               />

@@ -1,15 +1,19 @@
-import { CATEGORIES, type Category } from "../data/alternatives";
-import { betterAlternatives } from "../lib/alternatives";
+import { CATEGORIES, type Category, type Fit } from "../data/alternatives";
+import { betterAlternatives, similarSearchUrl, swapsFor } from "../lib/alternatives";
 import { parseComposition } from "../lib/parseComposition";
 import { ProductImage } from "./ProductImage";
 
 interface Props {
   category: Category | "";
   fibreScore: number;
+  fit?: Fit | "";
+  productName?: string;
+  /** The fibre that makes up most of the piece, for the "find a similar one" search. */
+  leadMaterialId?: string;
 }
 
 /** "The swap": better-scoring pieces in the same category, shown inside the result. */
-export function Alternatives({ category, fibreScore }: Props) {
+export function Alternatives({ category, fibreScore, fit, productName, leadMaterialId }: Props) {
   if (!category) {
     return (
       <section className="swap" aria-labelledby="swap-heading">
@@ -19,15 +23,22 @@ export function Alternatives({ category, fibreScore }: Props) {
     );
   }
 
-  const picks = betterAlternatives(category, fibreScore).slice(0, 3);
+  const { picks, close } = swapsFor(category, fibreScore, { fit, name: productName });
+  const search = productName ? similarSearchUrl(productName, fit, leadMaterialId) : null;
   const label = CATEGORIES.find((c) => c.id === category)!.label.toLowerCase();
+  const anyBetter = betterAlternatives(category, fibreScore).length > 0;
 
   return (
     <section className="swap" aria-labelledby="swap-heading">
       <h3 id="swap-heading">The swap</h3>
+      {picks.length > 0 && productName && (
+        <p className="swap-lead">{close ? "Same look, better fibres." : "Nothing on our list looks quite like it. The closest we have:"}</p>
+      )}
       {picks.length === 0 ? (
         <p className="swap-empty">
-          This {label} already scores as well as our picks. The most sustainable choice now is to wear it for a long time.
+          {anyBetter && fit
+            ? `We don't have a better ${fit === "women" ? "women's" : "men's"} ${label} on our list yet, so we're not showing one that won't fit.`
+            : `This ${label} already scores as well as our picks. The most sustainable choice now is to wear it for a long time.`}
         </p>
       ) : (
         <ul className="swap-list">
@@ -45,7 +56,9 @@ export function Alternatives({ category, fibreScore }: Props) {
                 />
                 <span className={`grade-chip grade-${alt.grade}`}>{alt.grade}</span>
               </a>
-              <p className="swap-brand">✶ {alt.brand} ✶</p>
+              <p className="swap-brand">
+                ✶ {alt.brand} ✶ {alt.fit !== "unisex" && <span className="look-fit">{alt.fit === "women" ? "Women's" : "Men's"}</span>}
+              </p>
               <a className="swap-name" href={alt.url} target="_blank" rel="noopener noreferrer">
                 {alt.name}
               </a>
@@ -60,6 +73,13 @@ export function Alternatives({ category, fibreScore }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {search && (
+        <p className="swap-search">
+          <a href={search} target="_blank" rel="noopener noreferrer">
+            Find more like this in a better fibre →
+          </a>
+        </p>
       )}
     </section>
   );

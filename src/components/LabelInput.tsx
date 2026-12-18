@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { BRANDS } from "../data/brands";
-import { CATEGORIES, type Category } from "../data/alternatives";
+import { CATEGORIES, type Category, type Fit } from "../data/alternatives";
 import type { ProductInfo } from "../lib/productPage";
 import { ProductLinkReader } from "./ProductLinkReader";
 import { PhotoReader } from "./PhotoReader";
@@ -26,17 +26,21 @@ interface Props {
   onBrandChange: (id: string) => void;
   category: Category | "";
   onCategoryChange: (category: Category | "") => void;
+  fit: Fit | "";
+  onFitChange: (fit: Fit | "") => void;
   composition: string;
   onCompositionChange: (value: string) => void;
   onProductRead: (info: ProductInfo) => void;
 }
 
 export function LabelInput(props: Props) {
-  const { brandId, onBrandChange, category, onCategoryChange, composition, onCompositionChange, onProductRead } = props;
+  const { brandId, onBrandChange, category, onCategoryChange, fit, onFitChange, composition, onCompositionChange, onProductRead } =
+    props;
   const [mode, setMode] = useState<Mode>("type");
   const base = useId();
   const brandField = `${base}-brand`;
   const categoryField = `${base}-category`;
+  const fitField = `${base}-fit`;
   const labelField = `${base}-label`;
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -129,6 +133,14 @@ export function LabelInput(props: Props) {
                 {c.label}
               </option>
             ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={fitField}>Cut for</label>
+          <select id={fitField} value={fit} onChange={(e) => onFitChange(e.target.value as Fit | "")}>
+            <option value="">Anyone</option>
+            <option value="women">Women</option>
+            <option value="men">Men</option>
           </select>
         </div>
       </div>

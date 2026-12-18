@@ -1,9 +1,10 @@
 import type { Brand } from "../data/brands";
-import type { Category } from "../data/alternatives";
+import type { Category, Fit } from "../data/alternatives";
 import type { ParsedComposition } from "../lib/parseComposition";
 import type { ProductInfo } from "../lib/productPage";
 import { GRADE_BANDS, WEIGHTS, type ScoreResult } from "../lib/score";
 import { colourFor, weaveFor } from "../lib/swatch";
+import { whyGrade } from "../lib/whyGrade";
 import { Alternatives } from "./Alternatives";
 import { ProductImage } from "./ProductImage";
 import { Swatch } from "./Swatch";
@@ -13,11 +14,12 @@ interface Props {
   result: ScoreResult | null;
   brand: Brand | null;
   category: Category | "";
+  fit: Fit | "";
   product: ProductInfo | null;
   composition: string;
 }
 
-export function ResultPanel({ parsed, result, brand, category, product, composition }: Props) {
+export function ResultPanel({ parsed, result, brand, category, fit, product, composition }: Props) {
   if (!result) {
     return (
       <div className="spread spread-empty" aria-live="polite">
@@ -79,6 +81,10 @@ export function ResultPanel({ parsed, result, brand, category, product, composit
               </li>
             ))}
           </ol>
+
+          <p className="why-grade">
+            <span className="why-grade-q">Why this grade?</span> {whyGrade(parsed.fibres, result, brand)}
+          </p>
 
           <dl className="parts">
             <div>
@@ -171,7 +177,7 @@ export function ResultPanel({ parsed, result, brand, category, product, composit
         </ul>
       </section>
 
-      <Alternatives category={category} fibreScore={result.materialScore} />
+      <Alternatives category={category} fibreScore={result.materialScore} fit={fit} productName={product?.name} leadMaterialId={lead?.material.id} />
     </div>
   );
 }

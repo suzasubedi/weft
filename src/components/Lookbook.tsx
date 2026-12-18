@@ -57,7 +57,9 @@ export function Lookbook({ onCheck }: Props) {
                 {alt.grade}
               </span>
             </div>
-            <p className="look-brand">✶ {alt.brand} ✶</p>
+            <p className="look-brand">
+              ✶ {alt.brand} ✶ <span className="look-fit">{FIT_LABEL[alt.fit]}</span>
+            </p>
             <p className="look-name">{alt.name}</p>
             <p className="look-comp">{alt.composition}</p>
             {alt.note && <p className="look-note">{alt.note}</p>}
@@ -75,3 +77,5 @@ export function Lookbook({ onCheck }: Props) {
     </section>
   );
 }
+
+const FIT_LABEL = { women: "Women's", men: "Men's", unisex: "Unisex" } as const;
