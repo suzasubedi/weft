@@ -1325,6 +1325,12 @@ select option {
   height: 100%;
 }
 
+.anatomy-swatch.fibre-photo {
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+
 .anatomy-list {
   list-style: none;
   margin: 0;
@@ -1644,7 +1650,7 @@ select option {
   transition: transform 0.2s ease;
 }
 
-.swatch-photo {
+.fibre-photo {
   display: block;
   height: auto;
   object-fit: cover;
@@ -2594,4 +2600,8 @@ select option {
 .swap-search a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.anatomy-bar .fibre-photo {
+  height: 100%;
 }

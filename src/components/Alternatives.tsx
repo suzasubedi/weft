@@ -8,12 +8,13 @@ interface Props {
   fibreScore: number;
   fit?: Fit | "";
   productName?: string;
+  productUrl?: string;
   /** The fibre that makes up most of the piece, for the "find a similar one" search. */
   leadMaterialId?: string;
 }
 
 /** "The swap": better-scoring pieces in the same category, shown inside the result. */
-export function Alternatives({ category, fibreScore, fit, productName, leadMaterialId }: Props) {
+export function Alternatives({ category, fibreScore, fit, productName, productUrl, leadMaterialId }: Props) {
   if (!category) {
     return (
       <section className="swap" aria-labelledby="swap-heading">
@@ -23,7 +24,7 @@ export function Alternatives({ category, fibreScore, fit, productName, leadMater
     );
   }
 
-  const { picks, close } = swapsFor(category, fibreScore, { fit, name: productName });
+  const { picks, close } = swapsFor(category, fibreScore, { fit, name: productName, url: productUrl });
   const search = productName ? similarSearchUrl(productName, fit, leadMaterialId) : null;
   const label = CATEGORIES.find((c) => c.id === category)!.label.toLowerCase();
   const anyBetter = betterAlternatives(category, fibreScore).length > 0;

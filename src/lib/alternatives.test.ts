@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALTERNATIVES, CATEGORIES } from "../data/alternatives";
-import { alternativesFor, betterAlternatives, guessCategory, guessFit, similarSearchUrl, swapsFor } from "./alternatives";
+import { alternativesFor, betterAlternatives, guessCategory, guessCategoryFromUrl, guessFit, similarSearchUrl, swapsFor } from "./alternatives";
 import { matchMaterial, parseComposition } from "./parseComposition";
 
 describe("alternatives data", () => {
@@ -111,5 +111,28 @@ describe("the swap looks like the piece", () => {
   it("builds a search for the same style in a better fibre", () => {
     const url = similarSearchUrl("Shaped broderie blouse", "women", "cotton");
     expect(decodeURIComponent(url)).toContain("women's shaped broderie blouse organic cotton");
+  });
+});
+
+describe("trousers", () => {
+  const LINK = "https://www.ginatricot.com/fi/vaatteet/housut/collegehousut/cargo-stripe-trousers-332276700";
+
+  it("reads the Gina Tricot cargo sweatpants as women's trousers", () => {
+    expect(guessCategory("Cargo stripe trousers")).toBe("trousers");
+    expect(guessCategoryFromUrl(LINK)).toBe("trousers");
+    expect(guessFit(LINK, "Cargo stripe trousers")).toBe("women");
+  });
+
+  it("swaps them for women's cargo trousers and sweatpants, never tees", () => {
+    const { picks, close } = swapsFor("trousers", 22, { fit: "women", name: "Cargo stripe trousers", url: LINK });
+    expect(close).toBe(true);
+    expect(picks.map((p) => p.id).sort()).toEqual(["armedangels-aaike", "armedangels-paraa"]);
+  });
+
+  it("reads the garment type from Finnish, Swedish and German links", () => {
+    expect(guessCategoryFromUrl("https://shop.example/fi/naisten/mekot/x-123")).toBe("dress");
+    expect(guessCategoryFromUrl("https://shop.example/sv/dam/byxor/x")).toBe("trousers");
+    expect(guessCategoryFromUrl("https://shop.example/de/damen/blusen/x")).toBe("shirt");
+    expect(guessCategoryFromUrl("https://shop.example/p/123")).toBeNull();
   });
 });

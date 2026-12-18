@@ -3,11 +3,10 @@ import type { Category, Fit } from "../data/alternatives";
 import type { ParsedComposition } from "../lib/parseComposition";
 import type { ProductInfo } from "../lib/productPage";
 import { GRADE_BANDS, WEIGHTS, type ScoreResult } from "../lib/score";
-import { colourFor, weaveFor } from "../lib/swatch";
 import { whyGrade } from "../lib/whyGrade";
 import { Alternatives } from "./Alternatives";
 import { ProductImage } from "./ProductImage";
-import { Swatch } from "./Swatch";
+import { FibrePhoto } from "./FibrePhoto";
 
 interface Props {
   parsed: ParsedComposition;
@@ -116,7 +115,7 @@ export function ResultPanel({ parsed, result, brand, category, fit, product, com
         <div className="anatomy-bar" aria-hidden="true">
           {parsed.fibres.map((f) => (
             <span key={f.material.id} style={{ flexGrow: f.percent }} title={`${f.percent}% ${f.material.name}`}>
-              <Swatch weave={weaveFor(f.material)} colour={colourFor(f.material.id)} className="anatomy-swatch" />
+              <FibrePhoto material={f.material} className="anatomy-swatch" size={320} />
             </span>
           ))}
         </div>
@@ -177,7 +176,7 @@ export function ResultPanel({ parsed, result, brand, category, fit, product, com
         </ul>
       </section>
 
-      <Alternatives category={category} fibreScore={result.materialScore} fit={fit} productName={product?.name} leadMaterialId={lead?.material.id} />
+      <Alternatives category={category} fibreScore={result.materialScore} fit={fit} productName={product?.name} productUrl={product?.url} leadMaterialId={lead?.material.id} />
     </div>
   );
 }

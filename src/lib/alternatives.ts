@@ -19,6 +19,19 @@ export interface SwapContext {
   fit?: Fit | "";
   /** Its product name, used to prefer picks of the same style ("blouse" → blouses). */
   name?: string;
+  /** Its product link. The folders often name the style too (".../collegehousut/..."). */
+  url?: string;
+}
+
+/** The product name plus the words in its link's path, for style matching. */
+function describe(context: SwapContext): string {
+  let path = "";
+  try {
+    if (context.url) path = new URL(context.url).pathname.replace(/[\/_-]/g, " ");
+  } catch {
+    /* ignore a broken link */
+  }
+  return `${context.name ?? ""} ${path}`;
 }
 
 /**
@@ -33,7 +46,7 @@ export function betterAlternatives(
   context: SwapContext = {},
   margin = 5,
 ): ScoredAlternative[] {
-  const words = styleWords(context.name ?? "");
+  const words = styleWords(describe(context));
   return SCORED.filter(
     (a) => a.category === category && a.fibreScore >= itemFibreScore + margin && fitsFor(a.fit, context.fit),
   )
@@ -57,7 +70,7 @@ export function swapsFor(
 ): { picks: ScoredAlternative[]; close: boolean } {
   const ranked = betterAlternatives(category, itemFibreScore, context);
   if (!context.name) return { picks: ranked.slice(0, 3), close: true };
-  const words = styleWords(context.name);
+  const words = styleWords(describe(context));
   const close = ranked.filter((a) => similarity(a, words) >= CLOSE_MATCH);
   return close.length > 0 ? { picks: close.slice(0, 3), close: true } : { picks: ranked.slice(0, 1), close: false };
 }
@@ -111,6 +124,17 @@ function similarity(alt: Alternative, words: Set<string>): number {
 
 /** Synonyms folded together so "eyelet" matches "broderie" and "jumper" matches "sweater". */
 const SAME_AS: Record<string, string> = {
+  pants: "trouser",
+  pant: "trouser",
+  housut: "trouser",
+  sweatpants: "sweatpant",
+  joggers: "sweatpant",
+  jogger: "sweatpant",
+  collegehousut: "sweatpant",
+  trackpants: "sweatpant",
+  college: "sweatpant",
+  puserot: "blouse",
+  paitapuserot: "blouse",
   embroidered: "broderie",
   embroidery: "broderie",
   eyelet: "broderie",
@@ -147,12 +171,45 @@ const CATEGORY_WORDS: [Category, string[]][] = [
   ["tee", ["t-shirt", "t shirt", "tshirt", "tee", "tank top", "top", "camisole", "polo"]],
   ["hoodie", ["hoodie", "hooded sweatshirt", "sweatshirt", "fleece", "zip-up"]],
   ["jeans", ["jeans", "jean", "denim"]],
-  ["activewear", ["leggings", "legging", "tights", "sports bra", "running", "workout", "yoga", "joggers"]],
+  ["activewear", ["leggings", "legging", "tights", "sports bra", "running", "workout", "yoga"]],
+  ["trousers", ["trousers", "trouser", "pants", "chinos", "chino", "cargo", "joggers", "jogger", "sweatpants", "track pants", "culottes", "shorts"]],
   ["dress", ["dress", "skirt", "jumpsuit"]],
   ["sweater", ["sweater", "jumper", "knit", "cardigan", "pullover", "turtleneck"]],
   ["jacket", ["jacket", "coat", "parka", "blazer", "puffer", "anorak", "raincoat", "trench", "gilet", "vest"]],
   ["shirt", ["shirt", "blouse", "overshirt"]],
 ];
+
+/**
+ * Words shops put in their links, in the languages of the shops people here use most
+ * (Finnish, Swedish, German, Dutch, French, Spanish, Italian). Checked when the
+ * product name alone doesn't say what the piece is.
+ */
+const LINK_WORDS: [Category, string[]][] = [
+  ["tee", ["t-paidat", "t-paita", "t-shirts", "toppit", "topit", "tops", "linnut"]],
+  ["hoodie", ["hupparit", "huppari", "collegepaidat", "hoodies", "sweatshirts"]],
+  ["jeans", ["farkut", "jeans", "denim"]],
+  ["trousers", ["housut", "collegehousut", "byxor", "hosen", "broeken", "pantalons", "pantalones", "pantaloni", "trousers", "pants"]],
+  ["dress", ["mekot", "hameet", "klanningar", "kjolar", "kleider", "rocke", "jurken", "robes", "vestidos", "dresses", "skirts"]],
+  ["sweater", ["neuleet", "villapaidat", "trojor", "stickat", "pullover", "knitwear"]],
+  ["jacket", ["takit", "jackor", "jacken", "jassen", "vestes", "chaquetas", "jackets", "coats"]],
+  ["shirt", ["puserot", "kauluspaidat", "paitapuserot", "blusar", "blusen", "blouses", "shirts", "chemises", "camisas"]],
+  ["activewear", ["urheiluvaatteet", "treenivaatteet", "sportswear", "activewear"]],
+];
+
+/** Guess the garment type from a product link's path, e.g. ".../housut/..." → "trousers". */
+export function guessCategoryFromUrl(url: string): Category | null {
+  let segments: string[];
+  try {
+    segments = new URL(url).pathname.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split("/");
+  } catch {
+    return null;
+  }
+  // The most specific folder is the last one, so read the path from the end.
+  for (const segment of segments.reverse()) {
+    for (const [category, words] of LINK_WORDS) if (words.includes(segment)) return category;
+  }
+  return null;
+}
 
 /** Guess the garment type from a product name, e.g. "Relaxed Fit Linen Shirt" → "shirt". */
 export function guessCategory(productName: string): Category | null {

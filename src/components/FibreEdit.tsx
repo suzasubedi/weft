@@ -1,9 +1,6 @@
-import { useState } from "react";
-import { MATERIALS, type Material } from "../data/materials";
-import { photoFor, photoUrl } from "../data/photos";
+import { MATERIALS } from "../data/materials";
 import { gradeFor } from "../lib/score";
-import { colourFor, weaveFor } from "../lib/swatch";
-import { Swatch } from "./Swatch";
+import { FibrePhoto } from "./FibrePhoto";
 
 interface Props {
   onTry: (composition: string) => void;
@@ -32,7 +29,7 @@ export function FibreEdit({ onTry }: Props) {
                   onClick={() => onTry(`100% ${m.aliases[0]}`)}
                   aria-label={`${m.name}, score ${m.score}, grade ${grade}. Grade a piece made of it`}
                 >
-                  <FibrePhoto material={m} />
+                  <FibrePhoto material={m} className="swatch-art" />
                   <span className="swatch-score">{m.score}</span>
                   <span className="swatch-label">
                     <span className="swatch-name">{m.name}</span>
@@ -53,23 +50,3 @@ export function FibreEdit({ onTry }: Props) {
   );
 }
 
-/** A real photo of the fibre, or the drawn swatch if the photo can't load. */
-function FibrePhoto({ material }: { material: Material }) {
-  const [failed, setFailed] = useState(false);
-  const photo = photoFor(material.id);
-  if (!photo || failed) {
-    return <Swatch className="swatch-art" weave={weaveFor(material)} colour={colourFor(material.id)} />;
-  }
-  return (
-    <img
-      className="swatch-art swatch-photo"
-      src={photoUrl(photo, 480, 480)}
-      srcSet={`${photoUrl(photo, 320, 320)} 320w, ${photoUrl(photo, 640, 640)} 640w`}
-      sizes="(max-width: 600px) 50vw, 240px"
-      alt={photo.alt}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
-  );
-}

@@ -38,7 +38,8 @@ export function App() {
     setProduct(info);
     setBrandId(info.brandId ?? "");
     if (info.composition) setComposition(info.composition);
-    if (info.category) setCategory(info.category);
+    // A new link replaces the old garment type too, so a pair of trousers never keeps "T-shirt".
+    setCategory(info.category ?? "");
     setFit(info.fit ?? "");
   }
 

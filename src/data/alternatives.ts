@@ -12,11 +12,12 @@
  * re-check this list every few months.
  */
 
-export type Category = "tee" | "jeans" | "sweater" | "hoodie" | "shirt" | "dress" | "jacket" | "activewear";
+export type Category = "tee" | "jeans" | "trousers" | "sweater" | "hoodie" | "shirt" | "dress" | "jacket" | "activewear";
 
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "tee", label: "T-shirt or top" },
   { id: "jeans", label: "Jeans" },
+  { id: "trousers", label: "Trousers or sweatpants" },
   { id: "sweater", label: "Sweater or knit" },
   { id: "hoodie", label: "Hoodie or fleece" },
   { id: "shirt", label: "Shirt or blouse" },
@@ -286,6 +287,43 @@ export const ALTERNATIVES: Alternative[] = [
     url: "https://eu.patagonia.com/gb/en/product/mens-torrentshell-3-layer-rain-jacket/85241.html",
     rating: goy("Good", "patagonia"),
     note: "Composition is for the outer fabric; the waterproof membrane is listed separately.",
+    checked: "Dec 2026",
+  },
+  {
+    id: "armedangels-paraa",
+    category: "trousers",
+    fit: "women",
+    tags: ["cargo", "trousers", "pants", "relaxed", "pockets"],
+    name: "Paraa Cargo Pants",
+    brand: "Armedangels",
+    composition: "100% organic cotton",
+    url: "https://armedangels.com/at-en/sale/produkte/paraa-black-68411",
+    rating: goy("Great", "armedangels"),
+    note: "Relaxed cargo trousers with side pockets.",
+    checked: "Dec 2026",
+  },
+  {
+    id: "armedangels-aaike",
+    category: "trousers",
+    fit: "women",
+    tags: ["sweatpants", "joggers", "trousers", "pants", "college", "track"],
+    name: "Aaike Heavyweight Sweatpants",
+    brand: "Armedangels",
+    composition: "50% organic cotton, 50% recycled cotton",
+    url: "https://www.armedangels.com/ch-en/women/produkte/aaike-iconic-capsule-black-86469",
+    rating: goy("Great", "armedangels"),
+    checked: "Dec 2026",
+  },
+  {
+    id: "armedangels-aathan",
+    category: "trousers",
+    fit: "men",
+    tags: ["chino", "trousers", "pants"],
+    name: "Aathan Chino Pants",
+    brand: "Armedangels",
+    composition: "98% organic cotton, 2% elastane",
+    url: "https://armedangels.com/be-en/men/produkte/aathan-black-99475",
+    rating: goy("Great", "armedangels"),
     checked: "Dec 2026",
   },
 ];
