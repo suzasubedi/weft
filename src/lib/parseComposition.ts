@@ -1,4 +1,4 @@
-import { MATERIALS, type Material } from "../data/materials";
+import { MATERIALS, type Material } from "../data/materials.js";
 
 export interface FibreShare {
   material: Material;

@@ -39,3 +39,6 @@ export const CASCADE = { before: 76.5, after: 83.3, passes: 1.27, hardBefore: 28
 
 /** export_web.py + web_parity.ts */
 export const BROWSER = { sizeKb: 300, msPerLabel: 1, parityLabels: 900, featuresKept: 20766, featuresFull: 82948 };
+
+/** tilt-test.md: labels rotated by up to ±40 degrees. */
+export const TILT = { before: 24.7, after: 72.0, passes: 1.36, levelBefore: 83.3, levelAfter: 82.8 };

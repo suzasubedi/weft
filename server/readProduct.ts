@@ -13,7 +13,7 @@
  */
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { parseProductPage, type ProductInfo } from "../src/lib/productPage";
+import { parseProductPage, type ProductInfo } from "../src/lib/productPage.js";
 
 const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 3 * 1024 * 1024;

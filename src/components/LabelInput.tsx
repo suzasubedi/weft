@@ -110,9 +110,9 @@ export function LabelInput(props: Props) {
 
       <div className="field-pair">
         <div className="field">
-          <label htmlFor={brandField}>Brand</label>
+          <label htmlFor={brandField}>Brand (optional)</label>
           <select id={brandField} value={brandId} onChange={(e) => onBrandChange(e.target.value)}>
-            <option value="">Not listed</option>
+            <option value="">Any brand / not listed</option>
             {BRANDS.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}

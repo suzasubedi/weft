@@ -18,7 +18,7 @@ import { ZaraStudy } from "./components/ZaraStudy";
 import { ModelStory } from "./components/ModelStory";
 
 export function App() {
-  const [brandId, setBrandId] = useState("zara");
+  const [brandId, setBrandId] = useState("");
   const [category, setCategory] = useState<Category | "">("tee");
   const [composition, setComposition] = useState("60% cotton, 40% polyester");
   const [product, setProduct] = useState<ProductInfo | null>(null);

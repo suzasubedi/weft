@@ -19,6 +19,7 @@ Not intended for: compliance checks, legal labelling decisions, or any use where
 |---|---|---|
 | Tagger | Logistic regression over token features (spelling, shape, character n-grams, neighbours); BIO tags for percentage, fibre and garment part | Synthetic labels: OCR output with labels projected from the printed text |
 | Normaliser | Character n-gram TF-IDF + logistic regression, mapping a found name to one of 25 fibre ids or 4 part ids | OCR-damaged names from training data, plus a multilingual dictionary |
+| Straightening | Measures the text's tilt (projection profile) and rotates the photo level before OCR when it is 3° or more | Not trained; design chosen on dev |
 | OCR cascade | If a reading is flagged, OCR a cleaned-up copy of the photo (median filter, background flattening, contrast stretch) and keep the more confident reading | Not trained; cascade chosen on dev |
 | Assembler | Rules plus constraints: pairs percentages with fibres line by line, groups by garment part, then repairs OCR mistakes using translation agreement and the sum-to-100% rule | Not trained |
 
@@ -32,6 +33,7 @@ See [README.md](README.md#results) and the `reports/` folder. Headline metric: *
 
 ## Limitations and risks
 
+- **Photo angle.** Tilted photos are straightened, but curved or creased labels and steep perspective (one end much closer to the camera) aren't corrected.
 - **Synthetic-to-real gap.** All current numbers come from synthetic labels. Real labels have curved text, stitching, glare and backgrounds. Until the real-photo test set is collected, treat the results as an upper bound.
 - **Latin scripts only.** Labels in Chinese, Japanese, Arabic, Cyrillic and so on aren't supported.
 - **Fixed vocabulary.** Fibres outside the site's 25 (e.g. "alpaca", "Tencel Modal") are mapped to the nearest known fibre or missed.
@@ -45,3 +47,4 @@ See [README.md](README.md#results) and the `reports/` folder. Headline metric: *
 | 0.2.0 | After dev-set error analysis: OCR-aware digit parsing, total-based inference of missing/inconsistent percentages, OCR-noise augmentation for the normaliser. Test exact match 77.0% |
 | 0.3.0 | Shipped in the website: compressed export and a TypeScript port, identical on all 900 dev/test labels. Fixed a part being counted twice (found while porting; test exact match 77.2%). Review flag also fires when 100% was assumed: accuracy on unflagged readings 98.9% |
 | 0.3.0 + cascade | No model change. Pipeline: a second, cleaned-up OCR pass when a reading is flagged. Test exact match 76.5% → 83.3% on a fresh OCR run; heavily damaged photos 28.2% → 50.3% |
+| 0.3.0 + straightening | No model change. Pipeline: tilted photos are straightened before OCR. On test labels tilted up to ±40°: 24.7% → 72.0%; level labels 83.3% → 82.8% (3 of 600) |

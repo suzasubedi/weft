@@ -10,15 +10,23 @@
  * the label reader decides whether a second, cleaned-up pass is worth it.
  */
 
-import { downscale, greyFromRgba, variant, type Grey, type Variant } from "./enhance";
+import { MIN_SKEW, downscale, estimateSkew, greyFromRgba, rotate, variant, type Grey, type Variant } from "./enhance";
 
 export interface LabelOcr {
+  /** Tilt of the text in degrees, measured before reading; 0 for a level photo. */
+  skew: number;
+  /** True when the photo was tilted enough to be straightened before reading. */
+  straightened: boolean;
   read(prep: Variant, onProgress?: (fraction: number) => void): Promise<string>;
   close(): Promise<void>;
 }
 
 export async function openLabelOcr(file: Blob): Promise<LabelOcr> {
-  const grey = await loadGrey(file);
+  const photo = await loadGrey(file);
+  // Labels are often photographed at an angle, and OCR only reads level lines: straighten first.
+  const skew = estimateSkew(photo);
+  const straightened = Math.abs(skew) >= MIN_SKEW;
+  const grey = straightened ? rotate(photo, skew) : photo;
   const { createWorker } = await import("tesseract.js");
   let progress: ((fraction: number) => void) | undefined;
   const worker = await createWorker("eng", 1, {
@@ -27,6 +35,8 @@ export async function openLabelOcr(file: Blob): Promise<LabelOcr> {
     },
   });
   return {
+    skew,
+    straightened,
     async read(prep, onProgress) {
       progress = onProgress;
       const { data } = await worker.recognize(await toPng(variant(prep, grey)));

@@ -41,7 +41,7 @@ export function ProductLinkReader({ onRead }: Props) {
           id={inputId}
           type="url"
           inputMode="url"
-          placeholder="https://www.zara.com/…"
+          placeholder="Paste a product page link from any shop"
           value={link}
           aria-describedby={statusId}
           onChange={(e) => setLink(e.target.value)}
@@ -52,7 +52,7 @@ export function ProductLinkReader({ onRead }: Props) {
       </div>
       <p id={statusId} className={`hint${status.kind === "error" ? " is-error" : ""}`} aria-live="polite">
         {status.kind === "idle" || status.kind === "loading"
-          ? "Fills in the brand, fibres and photo from the shop's page."
+          ? "Works with most clothing shops. Fills in the brand, fibres and photo from the product page."
           : status.message}
       </p>
     </form>

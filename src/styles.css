@@ -2458,7 +2458,7 @@ select option {
 
 .ml-findings {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border-top: 3px solid var(--ink);
 }
@@ -2542,4 +2542,13 @@ select option {
   .ml-bar-name {
     grid-column: 1 / -1;
   }
+}
+
+.unsure-guess {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9rem;
 }

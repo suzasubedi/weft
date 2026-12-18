@@ -102,3 +102,54 @@ describe("htmlToText", () => {
     expect(text.trim()).toBe("60% cotton & more");
   });
 });
+
+describe("real store page shapes", () => {
+  // Trimmed from zara.com (December 2026): composition as a ProductGroup property, per garment part.
+  const zara = (props: string) => `<html><head><title>WIDE-SLEEVE KNIT JUMPER - Caramel | ZARA India</title>
+    <script type="application/ld+json">{"@context":"https://schema.org/","@type":"ProductGroup","name":"WIDE-SLEEVE KNIT JUMPER",
+    "brand":{"@type":"Brand","name":"ZARA"},"description":"Model height: 177 cm\\n\\nHigh-neck jumper with wide sleeves.",
+    "additionalProperty":[${props}],"hasVariant":[]}</script></head><body><h1>WIDE-SLEEVE KNIT JUMPER</h1></body></html>`;
+
+  it("reads Zara's composition property", () => {
+    const html = zara('{"@type":"PropertyValue","propertyID":"Composition","name":"OUTER SHELL","value":"66% polyester, 26% acrylic, 8% wool"}');
+    const info = parseProductPage(html, "https://www.zara.com/in/en/wide-sleeve-knit-jumper-p02756149.html");
+    expect(info.brandId).toBe("zara");
+    expect(info.compositionSource).toBe("structured-data");
+    expect(info.composition).toMatch(/66% polyester, 26% acrylic, 8% wool/i);
+  });
+
+  it("keeps shell and lining apart", () => {
+    const html = zara(
+      '{"propertyID":"Composition","name":"OUTER SHELL","value":"100% wool"},{"propertyID":"Composition","name":"LINING","value":"100% viscose"}',
+    );
+    const info = parseProductPage(html, "https://www.zara.com/in/en/coat-p1.html");
+    expect(info.composition).toBe("Shell: 100% wool. Lining: 100% viscose");
+  });
+
+  it("reads Cotton On's composition tab", () => {
+    // Trimmed from cottonon.com (December 2026): no JSON-LD; composition in the page, among "50% off" banners.
+    const html = `<html><head><title>Everyday Smooth Scoop Halter | Cotton On AU</title>
+      <meta property="og:image" content="https://cottonon.com/on/demandware.static/2061861-02-2.jpg"></head><body>
+      <a>Graphic tees buy one, get one 50% off</a><h1>Everyday Smooth Scoop Halter</h1>
+      <div class="product-tab-label">Composition </div> <div class="product-tab-value"> Main: 92% Cotton, 8% Elastane. </div>
+      <a>Get 15% off</a></body></html>`;
+    const info = parseProductPage(html, "https://cottonon.com/AU/everyday-smooth-scoop-halter/2061861-02.html");
+    expect(info.compositionSource).toBe("page-text");
+    expect(info.composition).toMatch(/92% cotton, 8% elastane/i);
+    expect(info.image).toBe("https://cottonon.com/on/demandware.static/2061861-02-2.jpg");
+  });
+});
+
+describe("server import chain", () => {
+  // Vercel runs api/product.ts as plain ES modules, so every relative import it reaches needs ".js".
+  it("uses file extensions on every relative import", async () => {
+    const { readFileSync } = await import("node:fs");
+    const files = ["api/product.ts", "server/readProduct.ts", "src/lib/productPage.ts", "src/lib/extractComposition.ts",
+      "src/lib/parseComposition.ts", "src/lib/alternatives.ts", "src/lib/score.ts", "src/data/alternatives.ts",
+      "src/data/brands.ts", "src/data/materials.ts"];
+    const bad = files.flatMap((f) =>
+      [...readFileSync(new URL(`../../${f}`, import.meta.url), "utf8").matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)]
+        .map((m) => m[1]).filter((spec) => !spec.endsWith(".js")).map((spec) => `${f}: ${spec}`));
+    expect(bad).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { base, boxBlur, downscale, flatten, greyFromRgba, median3, stretch, variant, type Grey } from "./enhance";
+import { base, boxBlur, downscale, estimateSkew, flatten, greyFromRgba, median3, percentile, rotate, stretch, variant, type Grey } from "./enhance";
 
 // Made by ml/weft_ml/enhance.py (parity_fixture) from a crop of a damaged test label.
 const fx = JSON.parse(readFileSync(new URL("./fixtures/enhance.json", import.meta.url), "utf8"));
@@ -28,4 +28,18 @@ describe("image clean-up matches the Python", () => {
     expect(out.width).toBe(fx.downscale.outWidth);
     expect(maxDiff(out.data, fx.downscale.out)).toBeLessThan(1e-5);
   });
+});
+
+describe("straightening tilted photos matches the Python", () => {
+  const t = fx.tilted;
+  const tg: Grey = { width: t.width, height: t.height, data: Float64Array.from(t.grey) };
+
+  it("finds the same tilt", () => expect(estimateSkew(tg)).toBe(t.skew));
+  it("percentile", () => expect(Math.abs(percentile(tg.data, 90) - t.p90)).toBeLessThan(1e-9));
+  it("rotates the same way", () => {
+    const r = rotate(tg, t.skew);
+    expect(r.width).toBe(t.rotatedWidth);
+    expect(maxDiff(r.data, t.rotated)).toBeLessThan(1e-3);
+  });
+  it("leaves a level photo alone", () => expect(rotate(tg, 0)).toBe(tg));
 });

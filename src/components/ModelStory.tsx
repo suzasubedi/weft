@@ -1,4 +1,4 @@
-import { BROWSER, BY_QUALITY, CASCADE, REVIEW_FLAG, SYSTEMS, TEST_LABELS, UPPER_BOUND } from "../data/modelResults";
+import { BROWSER, BY_QUALITY, CASCADE, REVIEW_FLAG, SYSTEMS, TEST_LABELS, TILT, UPPER_BOUND } from "../data/modelResults";
 
 /** "The Label Reader": how the photo reader's model works and how well, for people curious about the ML. */
 
@@ -9,7 +9,7 @@ const STEPS = [
   {
     n: "01",
     name: "Read the photo",
-    what: "Tesseract OCR, on your device. If the reading looks doubtful, it reads a cleaned-up copy too and keeps the better one.",
+    what: "Straightens a tilted photo, then reads it with Tesseract OCR on your device. If the reading looks doubtful, it reads a cleaned-up copy too.",
     example: "TI% POLYESTFR / POLIÉSTER\n29% C0TTON / BAUMWOLLE",
   },
   {
@@ -184,12 +184,22 @@ export function ModelStory() {
             </p>
           </article>
           <article>
+            <p className="ml-kicker">Finding</p>
+            <h3>The first real photo was tilted</h3>
+            <p>
+              A label photographed at 45° came back as gibberish: OCR only reads level lines, and every synthetic photo had
+              been level. On test labels rotated up to 40°, the reader got {TILT.before}% right. Measuring the tilt and
+              straightening the photo first brought that to {TILT.after}%, with level photos unchanged.
+            </p>
+          </article>
+          <article>
             <p className="ml-kicker">Limits</p>
             <h3>What it can't do yet</h3>
             <p>
               Every number here is on synthetic labels, generated, rendered as photos and really OCR'd, because no public
               dataset of care-label photos exists. Real labels have stitching, curves and glare, so treat these as an upper
-              bound until the real-photo test set is in. Latin scripts only, and 25 known fibres.
+              bound until the real-photo test set is in. Curved labels and steep perspective aren't corrected yet. Latin
+              scripts only, and 25 known fibres.
             </p>
           </article>
         </div>

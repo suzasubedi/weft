@@ -97,6 +97,11 @@ def parse_pct(text: str) -> float | None:
     return value if 0 < value <= 100 else None
 
 
+# Tried and dropped (December 2026): ignoring fibre mentions with confidence below 0.5, after a
+# real photo showed OCR junk ("iy") paired with "100%". It gained 1.0 point on dev (3 of 300 labels)
+# but lost 0.9 on test, so the dev gain was noise. Unsure readings are handled by the review flag.
+
+
 def repair_bio(tokens: list[Token], tags: list[str]) -> list[str]:
     """Fix invalid BIO sequences: an I- tag with nothing to continue becomes a B- tag."""
     tags = list(tags)

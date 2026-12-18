@@ -41,6 +41,19 @@ With perfect OCR (the printed text), the trained reader scores **99.5%** exact v
 
 **Better OCR input: a cascade.** Heavily damaged photos are faded, grainy and unevenly shaded. The cascade runs OCR on the photo prepared as before. If the reader flags the result, it also runs OCR on a cleaned-up copy (3×3 median filter for the grain, background shading divided out, contrast stretched) and keeps the reading the reader is more confident about. I compared cascades of up to five passes (enlarging, black-and-white thresholding) on dev, and the two-pass one did as well as any of them. On test it takes heavily damaged photos from **28.2% to 50.3%** at 1.27 OCR passes per photo on average. Clean and mild photos rarely need a second pass, and readings it doesn't flag stay 99.0% correct ([dev](reports/ocr-cascade-dev.md), [test](reports/ocr-cascade-test.md)).
 
+**Photos taken at an angle: straightening.** The first real photo tried on the website was of a label still sewn into jeans, photographed at about 45°. Tesseract only reads level lines, so the OCR came back as gibberish. The synthetic photos had all been level, so the evaluation had never seen this. To measure it, `weft_ml/rotated_set.py` makes tilted copies of the dev and test labels, rotated by a random angle up to ±40°. On those, the reader dropped to **25%** exact match.
+
+The fix measures the tilt before any OCR, using a projection profile: it finds the rotation at which the darkest pixels line up into the sharpest rows. If the photo is tilted by 3° or more, it is straightened first. That takes about 50 ms in the browser. I compared three designs on dev ([reports/tilt-dev.md](reports/tilt-dev.md)). On test ([reports/tilt-test.md](reports/tilt-test.md)):
+
+| Test labels | Before | Straighten first if tilted | OCR passes per photo |
+|---|---|---|---|
+| Tilted ±40° (n = 600) | 24.7% | **72.0%** | 1.36 |
+| Level (n = 600) | 83.3% | 82.8% | 1.26 |
+
+On level photos the change is 3 labels out of 600. Readings it doesn't flag stay 98.8% correct on tilted photos. The real photo that started this now reads "100% cotton" with 99% confidence.
+
+**Tried and dropped.** The same real photo also produced a junk OCR fragment ("iy") that the tagger called a fibre. Ignoring fibre mentions below 0.5 confidence gained 1.0 point on dev, but that was only 3 labels, and it lost 0.9 points on test. I removed it rather than retune it on the test set. Unsure readings are now offered on the website ("best guess: … use it anyway") instead of being filled in.
+
 **Caveat.** These are synthetic labels. The real-photo test set is the next step and will be the honest number.
 
 ## How it works
@@ -93,6 +106,9 @@ make train    # train, choosing settings on the dev split
 make web      # export for the website + check the TypeScript port matches
 make cascade  # OCR cascade: compare on dev, measure on test
 python -m weft_ml.oracle --split dev   # upper bound with perfect tags
+python -m weft_ml.rotated_set          # tilted copies of dev/test; then enhance.py with
+                                       #   --data data/synthetic-rotated --variants base,flat,level_base,level_flat
+python -m weft_ml.tilt_report --split dev   # straightening designs, level vs tilted
 make eval     # score every system on the test split
 python -m weft_ml.datacard   # dataset statistics -> reports/datacard.md
 ```
@@ -132,6 +148,8 @@ ml/
     review_flag.py              how well "check this" catches mistakes
     enhance.py                  image clean-up and the OCR cascade
     oracle.py                   upper bound: the reader with perfect tags
+    rotated_set.py              tilted copies of the labels
+    tilt_report.py              straightening tilted photos: designs compared
     transformer/                fine-tuned transformer tagger (optional, needs torch)
     real_labels.py              your own photos -> a real test set
     datacard.py                 dataset statistics
@@ -145,6 +163,7 @@ ml/
 - [x] Evaluation harness, rule-based baseline, classical trained reader
 - [x] Ship the reader in the website, with "check this" prompts when confidence is low
 - [x] Upper-bound analysis; OCR cascade with image clean-up (+6.8 points; damaged photos 28% → 50%)
+- [x] Straightening tilted photos, found through the first real photo (tilted labels 25% → 72%)
 - [ ] Real-photo test set (200+ labels)
 - [ ] LLM baseline (prompted extraction) for cost and accuracy comparison
 - [ ] Fine-tuned multilingual transformer tagger: code ready (`weft_ml/transformer/`); worth training once real photos show tagging errors

@@ -1,8 +1,8 @@
-import { BRANDS } from "../data/brands";
-import type { Category } from "../data/alternatives";
-import { guessCategory } from "./alternatives";
-import { extractComposition } from "./extractComposition";
-import { matchMaterial } from "./parseComposition";
+import { BRANDS } from "../data/brands.js";
+import type { Category } from "../data/alternatives.js";
+import { guessCategory } from "./alternatives.js";
+import { extractComposition } from "./extractComposition.js";
+import { matchMaterial } from "./parseComposition.js";
 
 export interface ProductInfo {
   url: string;
@@ -67,7 +67,10 @@ export function parseProductPage(html: string, url: string): ProductInfo {
   const info: ProductInfo = { url, name, brandName, brandId, ...(image ? { image } : {}) };
   if (name) info.category = guessCategory(name) ?? undefined;
 
-  // 1. Structured data: schema.org Product.material, then the description.
+  // 1. Structured data: a "Composition" property (Zara and others list it per garment part),
+  //    schema.org Product.material, then the description.
+  const fromProperties = compositionFromProperties(product);
+  if (fromProperties) return { ...info, composition: fromProperties, compositionSource: "structured-data" };
   const material = product?.material;
   const materialText = Array.isArray(material) ? material.map(asString).filter(Boolean).join(", ") : asString(material);
   const fromStructured =
@@ -87,6 +90,38 @@ export function parseProductPage(html: string, url: string): ProductInfo {
 }
 
 // --- helpers ---------------------------------------------------------------
+
+const PART_NAMES: [RegExp, string][] = [
+  [/^(outer\s*)?shell$|^outer$|^main$|^body$|^exterior$/i, "Shell"],
+  [/^lining$/i, "Lining"],
+  [/^(padding|filling|wadding)$/i, "Filling"],
+];
+
+/**
+ * schema.org additionalProperty entries like
+ * { propertyID: "Composition", name: "OUTER SHELL", value: "66% polyester, 26% acrylic, 8% wool" },
+ * on the product or its first variant. Several parts become "Shell: …. Lining: …".
+ */
+function compositionFromProperties(product: JsonNode | undefined): string | null {
+  if (!product) return null;
+  const variants = Array.isArray(product.hasVariant) ? (product.hasVariant as JsonNode[]) : [];
+  for (const node of [product, ...variants.slice(0, 1)]) {
+    const props = Array.isArray(node.additionalProperty) ? (node.additionalProperty as JsonNode[]) : [];
+    const parts = props
+      .filter((p) => /composition|material/i.test(`${asStringField(p.propertyID) ?? ""} ${asStringField(p.name) ?? ""}`))
+      .map((p) => ({ name: asStringField(p.name)?.trim() ?? "", value: asStringField(p.value)?.trim() ?? "" }))
+      .filter((p) => extractComposition(p.value));
+    if (parts.length === 0) continue;
+    if (parts.length === 1) return extractComposition(parts[0].value);
+    return parts
+      .map(({ name, value }) => {
+        const label = PART_NAMES.find(([re]) => re.test(name))?.[1] ?? (name ? name[0].toUpperCase() + name.slice(1).toLowerCase() : "");
+        return label ? `${label}: ${value}` : value;
+      })
+      .join(". ");
+  }
+  return null;
+}
 
 type JsonNode = Record<string, unknown>;
 

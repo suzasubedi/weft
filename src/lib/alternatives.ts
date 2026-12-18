@@ -1,6 +1,6 @@
-import { ALTERNATIVES, type Alternative, type Category } from "../data/alternatives";
-import { parseComposition } from "./parseComposition";
-import { gradeFor, scoreItem, type Grade } from "./score";
+import { ALTERNATIVES, type Alternative, type Category } from "../data/alternatives.js";
+import { parseComposition } from "./parseComposition.js";
+import { gradeFor, scoreItem, type Grade } from "./score.js";
 
 export interface ScoredAlternative extends Alternative {
   fibreScore: number;

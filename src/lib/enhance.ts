@@ -122,9 +122,108 @@ export function base(g: Grey): Grey {
   return { ...g, data: g.data.map((v) => ((v - lo) / range) * 255) };
 }
 
+/** numpy's default (linear) percentile. */
+export function percentile(data: ArrayLike<number>, q: number): number {
+  const v = Float64Array.from(data).sort();
+  const pos = ((v.length - 1) * q) / 100;
+  const lo = Math.floor(pos);
+  const hi = Math.min(lo + 1, v.length - 1);
+  return v[lo] + (v[hi] - v[lo]) * (pos - lo);
+}
+
+/** Photos tilted less than this (degrees) count as level. Chosen on the dev split. */
+export const MIN_SKEW = 3;
+
+/**
+ * Angle (degrees) of the text lines: the rotation at which the darkest pixels line up into
+ * the sharpest rows (projection profile). 0 for a level photo. Mirrors estimate_skew in Python.
+ */
+export function estimateSkew(g: Grey, maxAngle = 60): number {
+  const f = stretch(flatten(median3(downscale(g, 400)), 8));
+  const t = percentile(f.data, 12);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let y = 0; y < f.height; y++) {
+    for (let x = 0; x < f.width; x++) {
+      if (f.data[y * f.width + x] < t) {
+        xs.push(x);
+        ys.push(y);
+      }
+    }
+  }
+  if (xs.length < 50) return 0;
+  // Means summed in index order, as numpy does for these sizes (pairwise sums agree to well
+  // below the 1-degree steps).
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  const cx = xs.map((v) => v - mx);
+  const cy = ys.map((v) => v - my);
+  let bestA = 0;
+  let bestS = -1;
+  const proj = new Float64Array(cx.length);
+  for (let a = -maxAngle; a <= maxAngle; a++) {
+    const r = (a * Math.PI) / 180;
+    const sin = Math.sin(r);
+    const cos = Math.cos(r);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < cx.length; i++) {
+      const v = cx[i] * sin + cy[i] * cos;
+      proj[i] = v;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    const bins = Math.floor(hi - lo) + 1;
+    const counts = new Float64Array(bins);
+    for (let i = 0; i < proj.length; i++) counts[Math.min(bins - 1, Math.floor(proj[i] - lo))]++;
+    let score = 0;
+    for (const c of counts) score += c * c;
+    if (score > bestS) {
+      bestA = a;
+      bestS = score;
+    }
+  }
+  return bestA;
+}
+
+/** Rotate so lines at `angle` become level. Bilinear; the canvas grows; corners take the photo's light background. */
+export function rotate(g: Grey, angle: number): Grey {
+  if (angle === 0) return g;
+  const r = (angle * Math.PI) / 180;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  const { width: w, height: h } = g;
+  const w2 = Math.ceil(Math.abs(w * c) + Math.abs(h * s));
+  const h2 = Math.ceil(Math.abs(w * s) + Math.abs(h * c));
+  const fill = percentile(g.data, 90);
+  const at = (yi: number, xi: number) => (xi >= 0 && xi < w && yi >= 0 && yi < h ? g.data[yi * w + xi] : fill);
+  const out = new Float64Array(w2 * h2);
+  for (let yy = 0; yy < h2; yy++) {
+    const yo = yy - (h2 - 1) / 2;
+    for (let xx = 0; xx < w2; xx++) {
+      const xo = xx - (w2 - 1) / 2;
+      const sx = xo * c + yo * s + (w - 1) / 2;
+      const sy = -xo * s + yo * c + (h - 1) / 2;
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+      const fx = sx - x0;
+      const fy = sy - y0;
+      const top = at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx;
+      const bot = at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx;
+      out[yy * w2 + xx] = top * (1 - fy) + bot * fy;
+    }
+  }
+  return { width: w2, height: h2, data: out };
+}
+
 export type Variant = "base" | "flat";
 
-/** The cascade chosen on the dev split (ml/reports/ocr-cascade-dev.md): try base, then flat. */
+/**
+ * The cascade chosen on the dev split (ml/reports/tilt-dev.md): measure the tilt first; if the
+ * photo is tilted, straighten it before reading. Then read it as base, and if that reading is
+ * flagged, as flat too, keeping the better one.
+ */
 export const CASCADE: Variant[] = ["base", "flat"];
 
 /** A prepared image for OCR, from an already greyscaled and downscaled photo. */

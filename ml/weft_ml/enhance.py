@@ -20,8 +20,12 @@ Chosen on dev: base -> flat. Adding flat_bw or the enlarged variants gained noth
 
 from __future__ import annotations
 
+from pathlib import Path as _Path
+
 import numpy as np
 from PIL import Image
+
+ML_DIR_ = _Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------- pixel operations
 
@@ -120,10 +124,74 @@ def base(g: np.ndarray) -> np.ndarray:
     return (g - lo) / max(1.0, hi - lo) * 255
 
 
+def percentile(g: np.ndarray, q: float) -> float:
+    """numpy's default (linear) percentile, written out so the website can match it."""
+    v = np.sort(g.ravel())
+    pos = (v.size - 1) * q / 100
+    lo = int(np.floor(pos))
+    hi = min(lo + 1, v.size - 1)
+    return float(v[lo] + (v[hi] - v[lo]) * (pos - lo))
+
+
+def estimate_skew(g: np.ndarray, max_angle: int = 60) -> float:
+    """Angle (degrees) of the text lines: the rotation at which the darkest pixels line up
+    into the sharpest rows (projection profile). 0 for a level photo."""
+    small = downscale(g, 400)
+    f = stretch(flatten(median3(small), 8))
+    t = percentile(f, 12)
+    ys, xs = np.nonzero(f < t)
+    if xs.size < 50:
+        return 0.0
+    xs = xs - xs.mean()
+    ys = ys - ys.mean()
+    best_a, best_s = 0, -1.0
+    for a in range(-max_angle, max_angle + 1):
+        r = np.deg2rad(a)
+        proj = xs * np.sin(r) + ys * np.cos(r)
+        lo = proj.min()
+        bins = int(np.floor(proj.max() - lo)) + 1
+        idx = np.minimum(bins - 1, np.floor(proj - lo).astype(int))
+        s = float((np.bincount(idx, minlength=bins).astype(float) ** 2).sum())
+        if s > best_s:
+            best_a, best_s = a, s
+    return float(best_a)
+
+
+def rotate(g: np.ndarray, angle: float) -> np.ndarray:
+    """Rotate so lines at `angle` (as estimate_skew reports them) become level. Bilinear,
+    canvas grows to fit, new corners filled with the photo's light background."""
+    if angle == 0:
+        return g
+    r = np.deg2rad(angle)
+    c, s = np.cos(r), np.sin(r)
+    h, w = g.shape
+    w2 = int(np.ceil(abs(w * c) + abs(h * s)))
+    h2 = int(np.ceil(abs(w * s) + abs(h * c)))
+    fill = percentile(g, 90)
+    yy, xx = np.mgrid[0:h2, 0:w2].astype(np.float64)
+    xo = xx - (w2 - 1) / 2
+    yo = yy - (h2 - 1) / 2
+    sx = xo * c + yo * s + (w - 1) / 2
+    sy = -xo * s + yo * c + (h - 1) / 2
+    x0 = np.floor(sx).astype(int); y0 = np.floor(sy).astype(int)
+    fx = sx - x0; fy = sy - y0
+    padded = np.pad(g, 1, mode="constant", constant_values=fill)
+    def at(yi, xi):
+        ok = (xi >= -1) & (xi <= w) & (yi >= -1) & (yi <= h)
+        return np.where(ok, padded[np.clip(yi + 1, 0, h + 1), np.clip(xi + 1, 0, w + 1)], fill)
+    top = at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx
+    bot = at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx
+    return top * (1 - fy) + bot * fy
+
+
 # ---------------------------------------------------------------- variants
 
 def variant(name: str, img: Image.Image) -> Image.Image:
     g = downscale(grey(img))
+    if name.startswith("level_"):
+        # Straightened first (see estimate_skew), then prepared as the named variant.
+        g = rotate(g, estimate_skew(g))
+        name = name[len("level_"):]
     if name == "base":
         out = base(g)
     elif name == "flat":
@@ -150,14 +218,20 @@ def choose(readings: list) -> int:
     return max(range(len(readings)), key=lambda i: (not readings[i].needs_review, readings[i].confidence))
 
 
-def cascade(readings_by_variant: dict[str, object], order: tuple[str, ...]) -> tuple[object, int]:
-    """Simulate the cascade on precomputed readings: returns the chosen reading and the
-    number of OCR passes it took (1 if the first reading wasn't flagged)."""
+MIN_SKEW = 3.0  # degrees: below this a photo counts as level and the level_ passes are skipped
+
+
+def cascade(readings_by_variant: dict[str, object], order: tuple[str, ...], skew: float = 0.0
+            ) -> tuple[object, int]:
+    """Simulate the cascade on precomputed readings. The first pass always runs; if its reading
+    isn't flagged, stop. Otherwise run the rest (straightened passes only when the photo is
+    tilted by at least MIN_SKEW) and keep the best reading. Returns it and the OCR passes used."""
     first = readings_by_variant[order[0]]
     if not first.needs_review:
         return first, 1
-    rs = [readings_by_variant[v] for v in order]
-    return rs[choose(rs)], len(order)
+    run = [v for v in order if not (v.startswith("level_") and abs(skew) < MIN_SKEW)]
+    rs = [readings_by_variant[v] for v in run]
+    return rs[choose(rs)], len(run)
 
 
 # ---------------------------------------------------------------- experiment
@@ -168,7 +242,10 @@ def _ocr_job(args):
     path, names = args
     with Image.open(path) as img:
         img = img.convert("RGB")
-        return {n: tesseract_stdout(variant(n, img)) for n in names}
+        out = {n: tesseract_stdout(variant(n, img)) for n in names if n != "_skew"}
+        if "_skew" in names:
+            out["_skew"] = estimate_skew(downscale(grey(img)))
+        return out
 
 
 def ocr_variants(examples, data_dir, names, cache_path, workers: int = 2) -> dict[str, dict[str, str]]:
@@ -208,7 +285,7 @@ def main() -> None:
 
     names = args.variants.split(",")
     examples = load_examples(args.data / f"{args.split}.jsonl")
-    texts = ocr_variants(examples, args.data, names, args.data / f"ocr-variants-{args.split}.json", args.workers)
+    texts = ocr_variants(examples, args.data, names + ["_skew"], args.data / f"ocr-variants-{args.split}.json", args.workers)
     reader = LabelReader.load(MODEL)
     gold = {e.id: aggregate(e.sections) for e in examples}
     noise = {e.id: e.meta.get("noise", "?") for e in examples}
@@ -220,7 +297,7 @@ def main() -> None:
     def score(order):
         rows = []
         for e in examples:
-            r, passes = cascade(reads[e.id], order)
+            r, passes = cascade(reads[e.id], order, texts[e.id]["_skew"])
             rows.append((noise[e.id], exact(gold[e.id], r.composition), r.needs_review, passes))
         return rows
 
@@ -237,7 +314,7 @@ def main() -> None:
     else:
         # Every cascade that starts with the website's usual preparation, up to 4 passes.
         others = [n for n in names if n != "base"]
-        candidates = [("base",)] + [("base",) + c for k in range(1, min(4, len(others) + 1))
+        candidates = [("base",)] + [("base",) + c for k in range(1, min(4, len(others)) + 1)
                                     for c in itertools.combinations(others, k)]
     results = [(order, score(order)) for order in candidates]
     if not args.order:
@@ -293,6 +370,18 @@ def parity_fixture(path, image_path) -> None:
                       "outWidth": downscale(big, 80).shape[1],
                       "out": np.round(downscale(big, 80), 6).ravel().tolist()},
     }
+    # A tilted label, shrunk so the fixture stays small: skew estimate and rotation.
+    tilted = ML_DIR_ / "data" / "synthetic-rotated" / "images" / "test" / "test-000001.jpg"
+    if tilted.exists():
+        with Image.open(tilted) as t_img:
+            t_img = t_img.convert("RGB")
+            t_img.thumbnail((110, 110))
+            tg = grey(t_img)
+        skew = estimate_skew(tg)
+        out["tilted"] = {"width": tg.shape[1], "height": tg.shape[0], "grey": tg.ravel().astype(int).tolist(),
+                         "skew": skew, "p90": percentile(tg, 90),
+                         "rotated": np.round(rotate(tg, skew), 3).ravel().tolist(),
+                         "rotatedWidth": rotate(tg, skew).shape[1]}
     Path_ = __import__("pathlib").Path
     Path_(path).parent.mkdir(parents=True, exist_ok=True)
     Path_(path).write_text(json.dumps(out))

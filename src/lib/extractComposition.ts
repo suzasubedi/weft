@@ -1,4 +1,4 @@
-import { parseComposition } from "./parseComposition";
+import { parseComposition } from "./parseComposition.js";
 
 /**
  * Pull the fibre composition out of messy text: OCR output from a care-label photo,

@@ -178,3 +178,34 @@ def test_cascade_stops_early_and_prefers_unflagged_confident_readings():
     assert cascade(hard, ("base", "flat")) == (hard["flat"], 2)
     both = {"base": R(needs_review=True, confidence=0.4), "flat": R(needs_review=True, confidence=0.3)}
     assert cascade(both, ("base", "flat")) == (both["base"], 2)
+
+
+@pytest.mark.parametrize("angle", [-30, -12, 0, 18, 35])
+def test_tilted_label_is_measured_and_straightened(angle):
+    from pathlib import Path
+
+    from PIL import Image
+
+    from weft_ml.enhance import downscale, estimate_skew, grey, rotate
+
+    path = Path(__file__).resolve().parent.parent / "data" / "samples" / "test-000000.jpg"
+    with Image.open(path) as img:
+        tilted = img.convert("RGB").rotate(angle, resample=Image.BICUBIC, expand=True, fillcolor=(235, 235, 230))
+    g = downscale(grey(tilted))
+    skew = estimate_skew(g)
+    assert abs(skew - angle) <= 2
+
+
+@pytest.mark.parametrize("angle", [-30, 20])
+def test_rotate_levels_a_tilted_line(angle):
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    from weft_ml.enhance import rotate
+
+    img = Image.new("L", (200, 200), 230)
+    ImageDraw.Draw(img).line([(20, 100), (180, 100)], fill=20, width=3)
+    tilted = np.asarray(img.rotate(angle, resample=Image.BICUBIC, fillcolor=230)).astype(float)
+    level = rotate(tilted, float(angle))
+    ys, _ = np.nonzero(level < 100)
+    assert ys.std() < 2  # the line is horizontal again

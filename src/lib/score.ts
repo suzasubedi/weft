@@ -1,5 +1,5 @@
-import { transparencyPercent, type Brand } from "../data/brands";
-import type { FibreShare } from "./parseComposition";
+import { transparencyPercent, type Brand } from "../data/brands.js";
+import type { FibreShare } from "./parseComposition.js";
 
 /** How much each part counts in the combined score. Documented on the Methodology page. */
 export const WEIGHTS = { material: 0.7, brand: 0.3 } as const;

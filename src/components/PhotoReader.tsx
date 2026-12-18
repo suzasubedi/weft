@@ -14,7 +14,8 @@ type Status =
   | { kind: "idle" }
   | { kind: "reading"; progress: number; step: string }
   | { kind: "error"; message: string }
-  | { kind: "done" };
+  | { kind: "done" }
+  | { kind: "unsure"; guess: string };
 
 // Labels from the held-out test set: typefaces the model never saw in training.
 const SAMPLES = [
@@ -22,6 +23,9 @@ const SAMPLES = [
   { file: "label-2.jpg", label: "Shell and lining" },
   { file: "label-3.jpg", label: "Wool and bamboo" },
 ];
+
+/** Below this confidence, a flagged reading is offered rather than filled in. */
+const UNSURE = 0.5;
 
 export function PhotoReader({ onRead }: Props) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -34,14 +38,14 @@ export function PhotoReader({ onRead }: Props) {
 
   /** Show a reading and fill in the form; fall back to the simple reader if the model found nothing. */
   function finish(reading: Reading, text: string, source: ModelResult["source"], version: string, ms: number,
-                  passes: ModelResult["passes"] = []) {
+                  passes: ModelResult["passes"] = [], skew = 0) {
     let composition = toLabelText(reading.sections);
     let usedFallback = false;
     if (!composition) {
       composition = extractComposition(text) ?? "";
       usedFallback = Boolean(composition);
     }
-    setResult({ reading, text, source, usedFallback, version, ms, passes });
+    setResult({ reading, text, source, usedFallback, version, ms, passes, skew });
     if (!composition) {
       setStatus({
         kind: "error",
@@ -50,6 +54,11 @@ export function PhotoReader({ onRead }: Props) {
             ? "Couldn't find fibres in that photo. Try a closer, flatter, well-lit shot, or type them in."
             : "Couldn't find fibres in that text.",
       });
+      return;
+    }
+    // Flagged and unsure: don't overwrite the form with a guess. Offer it instead.
+    if (!usedFallback && reading.needsReview && reading.confidence < UNSURE) {
+      setStatus({ kind: "unsure", guess: composition });
       return;
     }
     onRead(composition);
@@ -92,7 +101,12 @@ export function PhotoReader({ onRead }: Props) {
         const reader = await readerReady;
         const tries: { prep: Variant; text: string; reading: Reading; ms: number }[] = [];
         for (const prep of CASCADE) {
-          const step = prep === "base" ? "Reading the text" : "Hard to read: trying a cleaned-up copy";
+          const step =
+            prep === "base"
+              ? ocr.straightened
+                ? "Straightened the tilted photo. Reading the text"
+                : "Reading the text"
+              : "Hard to read: trying a cleaned-up copy";
           setStatus({ kind: "reading", progress: 0, step });
           const text = await ocr.read(prep, (progress) => setStatus({ kind: "reading", progress, step }));
           const t0 = performance.now();
@@ -107,7 +121,7 @@ export function PhotoReader({ onRead }: Props) {
             : a,
         );
         const passes = tries.map((t) => ({ prep: t.prep, confidence: t.reading.confidence, needsReview: t.reading.needsReview, chosen: t === best }));
-        finish(best.reading, best.text, "photo", reader.version, best.ms, passes);
+        finish(best.reading, best.text, "photo", reader.version, best.ms, passes, ocr.straightened ? ocr.skew : 0);
       } finally {
         void ocr.close();
       }
@@ -196,8 +210,25 @@ export function PhotoReader({ onRead }: Props) {
           ? status.message
           : status.kind === "done"
             ? "Done. The composition is filled in below: fix anything the model got wrong."
-            : "Read on your device by a model trained for care labels. The photo isn't uploaded."}
+            : status.kind === "unsure"
+              ? "Couldn't read this label reliably, so nothing was filled in. Try a closer, sharper photo, or type what it says."
+              : "Read on your device by a model trained for care labels. The photo isn't uploaded."}
       </p>
+      {status.kind === "unsure" && (
+        <p className="unsure-guess">
+          Best guess: <strong>{status.guess}</strong>{" "}
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              onRead(status.guess);
+              setStatus({ kind: "done" });
+            }}
+          >
+            Use it anyway
+          </button>
+        </p>
+      )}
 
       {result && <ModelReadout result={result} />}
 

@@ -1,5 +1,5 @@
 // Vercel Function: GET /api/product?url=<product page link>
-import { handleProductRequest } from "../server/readProduct";
+import { handleProductRequest } from "../server/readProduct.js";
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url).searchParams.get("url");

@@ -9,3 +9,4 @@ data/real/photos/
 __pycache__/
 *.pyc
 .pytest_cache/
+data/synthetic-rotated/
