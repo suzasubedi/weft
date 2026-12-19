@@ -184,6 +184,24 @@ def rotate(g: np.ndarray, angle: float) -> np.ndarray:
     return top * (1 - fy) + bot * fy
 
 
+def light_text(g: np.ndarray) -> float:
+    """How much more the strong detail is light-on-dark than dark-on-light. Above LIGHT_TEXT
+    the label is printed in white on a dark fabric (common on black garments)."""
+    small = median3(downscale(g, 400))
+    res = small - background(small, 8)
+    t = percentile(np.abs(res), 95)
+    return float((res > t).sum()) / max(1.0, float((res < -t).sum()))
+
+
+LIGHT_TEXT = 1.0
+
+
+def perpendicular(skew: float) -> float:
+    """The other candidate angle: a long, narrow label's stitched edges run at right angles
+    to its text, and near 45° the two look equally strong to estimate_skew."""
+    return skew - 90 if skew > 0 else skew + 90
+
+
 # ---------------------------------------------------------------- variants
 
 def variant(name: str, img: Image.Image) -> Image.Image:
@@ -378,6 +396,8 @@ def parity_fixture(path, image_path) -> None:
             t_img.thumbnail((110, 110))
             tg = grey(t_img)
         skew = estimate_skew(tg)
+        out["lightText"] = light_text(tg)
+        out["lightTextInverted"] = light_text(255 - tg)
         out["tilted"] = {"width": tg.shape[1], "height": tg.shape[0], "grey": tg.ravel().astype(int).tolist(),
                          "skew": skew, "p90": percentile(tg, 90),
                          "rotated": np.round(rotate(tg, skew), 3).ravel().tolist(),

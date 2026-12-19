@@ -217,6 +217,39 @@ export function rotate(g: Grey, angle: number): Grey {
   return { width: w2, height: h2, data: out };
 }
 
+/**
+ * How much more the strong detail is light-on-dark than dark-on-light (Python: light_text).
+ * Above LIGHT_TEXT the label is printed in white on a dark fabric, common on black garments.
+ */
+export function lightText(g: Grey): number {
+  const small = median3(downscale(g, 400));
+  const bg = background(small, 8).data;
+  const res = Array.from(small.data, (v, i) => v - bg[i]);
+  const t = percentile(res.map(Math.abs), 95);
+  let light = 0;
+  let dark = 0;
+  for (const r of res) {
+    if (r > t) light++;
+    else if (r < -t) dark++;
+  }
+  return light / Math.max(1, dark);
+}
+
+export const LIGHT_TEXT = 1;
+
+/** The photo with light and dark swapped, so white-on-black text reads as black-on-white. */
+export function invert(g: Grey): Grey {
+  return { ...g, data: g.data.map((v) => 255 - v) };
+}
+
+/**
+ * The other candidate angle (Python: perpendicular). A long, narrow label's stitched edges run
+ * at right angles to its text, and near 45° the two look equally strong to estimateSkew.
+ */
+export function perpendicular(skew: number): number {
+  return skew > 0 ? skew - 90 : skew + 90;
+}
+
 export type Variant = "base" | "flat";
 
 /**

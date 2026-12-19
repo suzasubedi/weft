@@ -54,6 +54,10 @@ On level photos the change is 3 labels out of 600. Readings it doesn't flag stay
 
 **Tried and dropped.** The same real photo also produced a junk OCR fragment ("iy") that the tagger called a fibre. Ignoring fibre mentions below 0.5 confidence gained 1.0 point on dev, but that was only 3 labels, and it lost 0.9 points on test. I removed it rather than retune it on the test set. Unsure readings are now offered on the website ("best guess: … use it anyway") instead of being filled in.
 
+**Dark labels and diagonal labels.** Two more real photos (H&M, white text on a black label) failed: the tilted one read as junk, the level one only partly. Two causes. The tilt estimate lines up the darkest pixels, which on a black label are the fabric, not the text; and on a long, narrow label near 45°, the stitched edges run at right angles to the text and score just as well. Inverting the photo (`light_text` detects white-on-dark) and trying the perpendicular angle (`perpendicular`) read the tilted one exactly: 60% cotton, 40% polyester. These run only as fallbacks, while the reading is still flagged, so readings that are already confident can't get worse.
+
+**Tried and dropped.** Always reading dark labels inverted as well, and keeping the more confident reading: on the synthetic dark labels it was −3.8 points on dev (26 labels) and ±0 on test (65), for a second OCR pass on every dark photo. Clean synthetic white-on-black text already reads well; the failure is specific to real dark fabric, so it stays a fallback.
+
 **Caveat.** These are synthetic labels. The real-photo test set is the next step and will be the honest number.
 
 ## How it works

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { base, boxBlur, downscale, estimateSkew, flatten, greyFromRgba, median3, percentile, rotate, stretch, variant, type Grey } from "./enhance";
+import { LIGHT_TEXT, base, boxBlur, downscale, estimateSkew, flatten, greyFromRgba, invert, lightText, median3, percentile, perpendicular, rotate, stretch, variant, type Grey } from "./enhance";
 
 // Made by ml/weft_ml/enhance.py (parity_fixture) from a crop of a damaged test label.
 const fx = JSON.parse(readFileSync(new URL("./fixtures/enhance.json", import.meta.url), "utf8"));
@@ -35,6 +35,15 @@ describe("straightening tilted photos matches the Python", () => {
   const tg: Grey = { width: t.width, height: t.height, data: Float64Array.from(t.grey) };
 
   it("finds the same tilt", () => expect(estimateSkew(tg)).toBe(t.skew));
+  it("tells dark-on-light from light-on-dark like the Python", () => {
+    expect(lightText(tg)).toBe(fx.lightText);
+    expect(lightText(invert(tg))).toBe(fx.lightTextInverted);
+    expect(lightText(tg) < LIGHT_TEXT && lightText(invert(tg)) > LIGHT_TEXT).toBe(true);
+  });
+  it("offers the perpendicular angle for a near-diagonal label", () => {
+    expect(perpendicular(45)).toBe(-45);
+    expect(perpendicular(-30)).toBe(60);
+  });
   it("percentile", () => expect(Math.abs(percentile(tg.data, 90) - t.p90)).toBeLessThan(1e-9));
   it("rotates the same way", () => {
     const r = rotate(tg, t.skew);

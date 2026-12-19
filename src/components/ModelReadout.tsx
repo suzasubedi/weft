@@ -1,3 +1,4 @@
+import type { Pass } from "../lib/ocr";
 import { useId } from "react";
 import type { Entity, Reading } from "../ml/reader";
 import { explainNote, reviewReasons } from "../ml/explain";
@@ -12,7 +13,7 @@ export interface ModelResult {
   version: string;
   ms: number;
   /** Photo only: each OCR pass the cascade ran, and which reading was kept. */
-  passes?: { prep: "base" | "flat"; confidence: number; needsReview: boolean; chosen: boolean }[];
+  passes?: { prep: Pass; confidence: number; needsReview: boolean; chosen: boolean }[];
   /** Photo only: degrees the photo was rotated to level the text (0 if it was level). */
   skew?: number;
 }
@@ -77,6 +78,15 @@ function Highlighted({ text, entities }: { text: string; entities: Entity[] }) {
   );
 }
 
+const PASS_NAME: Record<Pass, (straightened: boolean) => string> = {
+  base: (straightened) => (straightened ? "straightened" : "as taken"),
+  flat: () => "as a cleaned-up copy with the shading evened out",
+  inverted: () => "with the colours swapped, since the text is white on a dark label",
+  turned: () => "turned the other way, in case the label's edges had fooled the straightening",
+};
+
+const PASS_SHORT: Record<Pass, string> = { base: "first", flat: "cleaned-up", inverted: "colour-swapped", turned: "turned" };
+
 export function ModelReadout({ result }: { result: ModelResult }) {
   const { reading } = result;
   const reasons = result.usedFallback ? [] : reviewReasons(reading);
@@ -117,10 +127,11 @@ export function ModelReadout({ result }: { result: ModelResult }) {
 
       {result.passes && result.passes.length > 1 && (
         <p className="readout-passes">
-          Hard photo, so it read it twice: {result.skew ? "straightened" : "as taken"} (
-          {sureness(result.passes[0].confidence)}), and as a cleaned-up copy with the shading evened out and the grain
-          removed ({sureness(result.passes[1].confidence)}). It kept the{" "}
-          {result.passes[1].chosen ? "cleaned-up" : "first"} reading.
+          Hard photo, so it read it {result.passes.length === 2 ? "twice" : `${result.passes.length} ways`}:{" "}
+          {result.passes
+            .map((p) => `${PASS_NAME[p.prep](Boolean(result.skew))} (${sureness(p.confidence)})`)
+            .join(", ")}
+          . It kept the {PASS_SHORT[result.passes.find((p) => p.chosen)?.prep ?? "base"]} reading.
         </p>
       )}
 

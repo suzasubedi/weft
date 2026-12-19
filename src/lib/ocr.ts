@@ -10,14 +10,27 @@
  * the label reader decides whether a second, cleaned-up pass is worth it.
  */
 
-import { MIN_SKEW, downscale, estimateSkew, greyFromRgba, rotate, variant, type Grey, type Variant } from "./enhance";
+import { LIGHT_TEXT, MIN_SKEW, downscale, estimateSkew, greyFromRgba, invert, lightText, perpendicular, rotate, variant, type Grey } from "./enhance";
+
+/**
+ * How a photo is prepared for one OCR pass. "base" and "flat" are the measured cascade; the
+ * last two are fallbacks, tried only while the reading is still unsure:
+ *  - "inverted": white text on a dark label, swapped to black on white;
+ *  - "turned": straightened at the perpendicular angle, for long labels near 45° whose
+ *    stitched edges fooled the tilt estimate (inverted too if the label is dark).
+ */
+export type Pass = "base" | "flat" | "inverted" | "turned";
 
 export interface LabelOcr {
   /** Tilt of the text in degrees, measured before reading; 0 for a level photo. */
   skew: number;
   /** True when the photo was tilted enough to be straightened before reading. */
   straightened: boolean;
-  read(prep: Variant, onProgress?: (fraction: number) => void): Promise<string>;
+  /** White text on a dark label. */
+  dark: boolean;
+  /** The passes worth trying for this photo, in order. */
+  passes: Pass[];
+  read(prep: Pass, onProgress?: (fraction: number) => void): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -27,6 +40,9 @@ export async function openLabelOcr(file: Blob): Promise<LabelOcr> {
   const skew = estimateSkew(photo);
   const straightened = Math.abs(skew) >= MIN_SKEW;
   const grey = straightened ? rotate(photo, skew) : photo;
+  const dark = lightText(photo) > LIGHT_TEXT;
+  const canTurn = straightened && Math.abs(skew) >= 30;
+  const passes: Pass[] = ["base", "flat", ...(dark ? (["inverted"] as const) : []), ...(canTurn ? (["turned"] as const) : [])];
   const { createWorker } = await import("tesseract.js");
   let progress: ((fraction: number) => void) | undefined;
   const worker = await createWorker("eng", 1, {
@@ -37,9 +53,17 @@ export async function openLabelOcr(file: Blob): Promise<LabelOcr> {
   return {
     skew,
     straightened,
+    dark,
+    passes,
     async read(prep, onProgress) {
       progress = onProgress;
-      const { data } = await worker.recognize(await toPng(variant(prep, grey)));
+      let image: Grey;
+      if (prep === "inverted") image = variant("flat", invert(grey));
+      else if (prep === "turned") {
+        const turned = rotate(photo, perpendicular(skew));
+        image = variant("flat", dark ? invert(turned) : turned);
+      } else image = variant(prep, grey);
+      const { data } = await worker.recognize(await toPng(image));
       return data.text;
     },
     async close() {

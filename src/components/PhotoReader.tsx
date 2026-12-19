@@ -1,6 +1,6 @@
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 import { extractComposition } from "../lib/extractComposition";
-import type { Variant } from "../lib/enhance";
+import type { Pass } from "../lib/ocr";
 import { toLabelText } from "../ml/labelText";
 import type { Reading } from "../ml/reader";
 import { isPreview } from "./ProductLinkReader";
@@ -26,6 +26,13 @@ const SAMPLES = [
 
 /** Below this confidence, a flagged reading is offered rather than filled in. */
 const UNSURE = 0.5;
+
+const STEP: Record<Pass, (straightened: boolean) => string> = {
+  base: (straightened) => (straightened ? "Straightened the tilted photo. Reading the text" : "Reading the text"),
+  flat: () => "Hard to read: trying a cleaned-up copy",
+  inverted: () => "White text on a dark label: trying it with the colours swapped",
+  turned: () => "Trying the label turned the other way",
+};
 
 export function PhotoReader({ onRead }: Props) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -92,21 +99,14 @@ export function PhotoReader({ onRead }: Props) {
     setResult(null);
     setStatus({ kind: "reading", progress: 0, step: "Reading the text" });
     try {
-      const [{ openLabelOcr }, { loadReader }, { CASCADE }] = await Promise.all([
-        import("../lib/ocr"), import("../ml/loadReader"), import("../lib/enhance"),
-      ]);
+      const [{ openLabelOcr }, { loadReader }] = await Promise.all([import("../lib/ocr"), import("../ml/loadReader")]);
       const readerReady = loadReader(); // download the model while OCR starts
       const ocr = await openLabelOcr(file);
       try {
         const reader = await readerReady;
-        const tries: { prep: Variant; text: string; reading: Reading; ms: number }[] = [];
-        for (const prep of CASCADE) {
-          const step =
-            prep === "base"
-              ? ocr.straightened
-                ? "Straightened the tilted photo. Reading the text"
-                : "Reading the text"
-              : "Hard to read: trying a cleaned-up copy";
+        const tries: { prep: Pass; text: string; reading: Reading; ms: number }[] = [];
+        for (const prep of ocr.passes) {
+          const step = STEP[prep](ocr.straightened);
           setStatus({ kind: "reading", progress: 0, step });
           const text = await ocr.read(prep, (progress) => setStatus({ kind: "reading", progress, step }));
           const t0 = performance.now();
