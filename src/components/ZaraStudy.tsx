@@ -185,7 +185,8 @@ export function ZaraStudy() {
           <h2 id="story-heading">Join Life, Investigated</h2>
           <p className="section-deck">
             Zara sells some pieces under its "Join Life" eco label. Are they made of better stuff, and do they cost more?
-            We graded {study.n} Zara items with the same scoring as the Fitting Room.
+            Of 276 Zara items collected, {study.n} list their fibres ({study.nEco} Join Life, {study.nRegular} regular), and we
+            graded those with the same scoring as the Fitting Room.
           </p>
         </div>
 

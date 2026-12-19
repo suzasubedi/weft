@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BRAND_BY_ID } from "./data/brands";
 import type { Category, Fit } from "./data/alternatives";
 import { parseComposition } from "./lib/parseComposition";
+import { rulesReadWell, withoutCertifications } from "./lib/typedLabel";
 import type { ProductInfo } from "./lib/productPage";
 import { scoreItem } from "./lib/score";
 import { SITE } from "./site";
@@ -18,6 +19,34 @@ import { ZaraStudy } from "./components/ZaraStudy";
 import { ModelStory } from "./components/ModelStory";
 import { ALL_PHOTOS } from "./data/photos";
 
+/**
+ * When the rules can't read typed text ("Baumwolle 100%", "100% C0TTON"), read it with the
+ * trained label model instead (see lib/typedLabel.ts). Loads the model on first need.
+ */
+function useModelFallback(text: string): { text: string; label: string; flagged: boolean } | null {
+  const [read, setRead] = useState<{ text: string; label: string; flagged: boolean } | null>(null);
+  const needed = text.trim() !== "" && !rulesReadWell(withoutCertifications(text));
+  useEffect(() => {
+    if (!needed) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      try {
+        const [{ loadReader }, { toLabelText }] = await Promise.all([import("./ml/loadReader"), import("./ml/labelText")]);
+        const reading = (await loadReader()).read(withoutCertifications(text));
+        const label = toLabelText(reading.sections);
+        if (live && label) setRead({ text, label, flagged: reading.needsReview });
+      } catch {
+        /* the model couldn't load: the rules' message stands */
+      }
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [text, needed]);
+  return needed && read?.text === text ? read : null;
+}
+
 export function App() {
   const [brandId, setBrandId] = useState("");
   const [category, setCategory] = useState<Category | "">("tee");
@@ -27,7 +56,8 @@ export function App() {
   const checkRef = useRef<HTMLElement>(null);
 
   const brand = brandId ? BRAND_BY_ID[brandId] : null;
-  const parsed = useMemo(() => parseComposition(composition), [composition]);
+  const modelRead = useModelFallback(composition);
+  const parsed = useMemo(() => parseComposition(modelRead?.label ?? withoutCertifications(composition)), [composition, modelRead]);
   const result = useMemo(() => scoreItem(parsed.fibres, brand), [parsed, brand]);
 
   function goToCheck() {
@@ -87,6 +117,11 @@ export function App() {
                   setComposition(value);
                 }}
                 onProductRead={applyProduct}
+                onReadFailed={() => {
+                  // A failed link or photo must not leave the previous piece's grade on screen.
+                  setProduct(null);
+                  setComposition("");
+                }}
               />
               <ResultPanel
                 parsed={parsed}
@@ -96,6 +131,7 @@ export function App() {
                 fit={fit}
                 product={product}
                 composition={composition}
+                modelRead={modelRead}
               />
             </div>
           </div>
@@ -122,6 +158,11 @@ export function App() {
         <div className="wrap">
           <p className="footer-mark" aria-hidden="true">
             {SITE.name}
+          </p>
+          <p className="footer-credit">
+            Designed and built by <strong>{SITE.author.name}</strong>: the website, the label-reading model and the
+            data analysis. <a href={SITE.author.repo}>Code on GitHub</a> ·{" "}
+            <a href={SITE.author.linkedin}>LinkedIn</a> · <a href={SITE.author.github}>More projects</a>
           </p>
           <div className="footer-cols">
             <p>

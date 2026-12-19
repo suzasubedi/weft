@@ -1,5 +1,7 @@
 # Weft
 
+Built by **Suja Subedi** · [LinkedIn](https://www.linkedin.com/in/suza-subedi/) · [GitHub](https://github.com/suzasubedi)
+
 Paste a product link, take a photo of the care label, or type what it says (`60% cotton, 40% polyester`). Weft gives the item an A–E sustainability grade, shows what's driving it, and suggests specific lower-impact products to buy instead.
 
 **Live demo:** [weft-five.vercel.app](https://weft-five.vercel.app). Try **Snap the label → Shell and lining** to see the trained label reader at work.
@@ -29,7 +31,7 @@ An upper-bound test showed that even a perfect tagger would barely help (79.0% v
 
 ## Data analysis: does Zara's eco label mean better materials?
 
-[`analysis/zara-eco-claims/`](analysis/zara-eco-claims/) is a study of 276 real Zara items (public dataset, November 2020), comparing pieces sold under Zara's "Join Life" eco label with the rest. It is written in SQL (SQLite) and Python. Every item is graded with Weft's own scoring, and the results appear on the site as an interactive section ("Join Life, Investigated").
+[`analysis/zara-eco-claims/`](analysis/zara-eco-claims/) is a study of 276 real Zara items (public dataset, November 2020), of which 239 list their fibres and are graded (86 Join Life, 153 regular), comparing pieces sold under Zara's "Join Life" eco label with the rest. It is written in SQL (SQLite) and Python. Every item is graded with Weft's own scoring, and the results appear on the site as an interactive section ("Join Life, Investigated").
 
 - **The care label shows no difference.** As the label reads, eco and regular items score the same: 25.7 vs 25.1 (difference +0.5, 95% CI −2.6 to +3.9). The label records organic cotton as plain "cotton".
 - **The advantage is all in the claim.** With each eco claim applied, eco items score **+26.5 points** higher (95% CI +22.3 to +30.6).
@@ -60,9 +62,12 @@ The name lives in `src/site.ts` (and the `<title>` in `index.html`), so renaming
 ## How the score works
 
 ```
-fibre score = Σ (fibre impact score × share of garment) − blend penalty
-total       = 0.7 × fibre score + 0.3 × brand transparency      (fibre score only if no brand)
+fibre score = Σ (fibre impact × weighted share) − blend penalty
+total       = fibre score + brand nudge
+brand nudge = 0.3 × (brand transparency − average brand's), capped at ±7   (0 if no brand)
 ```
+
+Parts of a garment are weighted: the main fabric fully, a filling half, a lining a quarter, trims a tenth. The brand is a capped nudge because the transparency index measures disclosure, not practice: big brands publish a lot, so Zara outranks Patagonia on it.
 
 | Part | Source | Notes |
 | --- | --- | --- |
@@ -75,7 +80,7 @@ Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35, E < 35.
 
 ### Lower-impact picks
 
-Product photos for the picks aren't stored in the repo. The deployed site looks each one up from its product page through `/api/product` (cached for an hour) and shows the illustration until it loads, or if the shop blocks other sites from showing its images. To pin a photo, add an `image` URL to the pick in `src/data/alternatives.ts`.
+The Lookbook and swaps come from `public/catalog.json`, built by `npm run catalog` from the public product feeds of brands rated Good or Great by Good On You (about 690 products, each with its shop photo). Pieces without a photo show a drawing of the right garment type, never another product's photo.
 
 `src/data/alternatives.ts` holds 11 hand-picked products across 8 garment types (from Pure Waste, Armedangels, MUD Jeans, Nudie Jeans and Patagonia). Each composition was copied from the product's own page and each link checked in October 2026. Picks are compared on fibre score only, because most small brands aren't in the Fashion Transparency Index. Products sell out, so re-check the list every few months; a test fails if any pick's composition stops parsing cleanly.
 
@@ -91,7 +96,7 @@ Fetching any URL a user types is a classic server-side request forgery risk. `se
 
 Known gap: the DNS check and the request resolve separately, so DNS rebinding isn't fully closed. Many big stores block automated requests; when that happens the app says so and asks the user to paste the composition.
 
-**Limitations.** Transparency measures disclosure, not good practice, which is why it only carries 30%. The score can't see durability, dyes, finishing, transport or conditions at a specific factory. It's a quick comparison tool, not a verdict.
+**Limitations.** Transparency measures disclosure, not good practice, which is why it can only nudge a grade. The score can't see durability, dyes, finishing, transport or conditions at a specific factory. It's a quick comparison tool, not a verdict.
 
 ## Tech
 

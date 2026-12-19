@@ -1,22 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CATEGORIES, type Category } from "../data/alternatives";
-import { alternativesFor, type ScoredAlternative } from "../lib/alternatives";
-import { ALTERNATIVES } from "../data/alternatives";
+import type { Catalog, CatalogItem } from "../lib/catalog";
 import { parseComposition } from "../lib/parseComposition";
+import { loadCatalog, lookbookPicks } from "../lib/recommend";
+import { gradeFor } from "../lib/score";
 import { ProductImage } from "./ProductImage";
 
 interface Props {
   onCheck: (composition: string, category: Category) => void;
 }
 
-/** Every hand-picked piece, laid out like a lookbook spread with a category filter. */
+/** Real pieces from well-rated brands, with their shop photos, laid out like a lookbook spread. */
 export function Lookbook({ onCheck }: Props) {
   const [filter, setFilter] = useState<Category | "all">("all");
-  const pieces: ScoredAlternative[] =
-    filter === "all"
-      ? CATEGORIES.flatMap((c) => alternativesFor(c.id))
-      : alternativesFor(filter);
-  const used = new Set(ALTERNATIVES.map((a) => a.category));
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  useEffect(() => {
+    loadCatalog().then(setCatalog);
+  }, []);
+
+  const picks = catalog ? lookbookPicks(catalog) : [];
+  const pieces = filter === "all" ? picks : picks.filter((p) => p.c === filter);
+  const used = new Set(picks.map((p) => p.c));
 
   return (
     <section className="section lookbook" id="lookbook" aria-labelledby="lookbook-heading">
@@ -24,7 +28,8 @@ export function Lookbook({ onCheck }: Props) {
         <div className="section-head">
           <h2 id="lookbook-heading">The Lookbook</h2>
           <p className="section-deck">
-            Pieces from brands rated Good or Great, each graded with the same method as yours. Nobody pays to be here.
+            The best-graded pieces in each category from brands rated Good or Great, graded with the same method as yours.
+            Nobody pays to be here.
           </p>
         </div>
 
@@ -40,41 +45,50 @@ export function Lookbook({ onCheck }: Props) {
         </div>
       </div>
 
-      <ul className="look-rail">
-        {pieces.map((alt) => (
-          <li key={alt.id} className="look">
-            <div className="look-photo">
-              <ProductImage
-                className="look-img"
-                src={alt.image}
-                lookupUrl={alt.url}
-                alt={`${alt.brand} ${alt.name}`}
-                material={parseComposition(alt.composition).fibres[0]?.material}
-                category={alt.category}
-                swatchKey={alt.id}
-              />
-              <span className={`grade-chip grade-${alt.grade}`} aria-label={`Grade ${alt.grade}, fibre score ${alt.fibreScore}`}>
-                {alt.grade}
-              </span>
-            </div>
-            <p className="look-brand">
-              ✶ {alt.brand} ✶ <span className="look-fit">{FIT_LABEL[alt.fit]}</span>
-            </p>
-            <p className="look-name">{alt.name}</p>
-            <p className="look-comp">{alt.composition}</p>
-            {alt.note && <p className="look-note">{alt.note}</p>}
-            <div className="look-actions">
-              <a className="text-link" href={alt.url} target="_blank" rel="noopener noreferrer">
-                See the piece
-              </a>
-              <button type="button" className="text-link" onClick={() => onCheck(alt.composition, alt.category)}>
-                Grade it
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {catalog === null ? (
+        <p className="wrap look-loading">Loading the lookbook…</p>
+      ) : (
+        <ul className="look-rail">
+          {pieces.map((item) => (
+            <LookCard key={item.u} item={item} brand={catalog.brands[item.b].name} onCheck={onCheck} />
+          ))}
+        </ul>
+      )}
     </section>
+  );
+}
+
+function LookCard({ item, brand, onCheck }: { item: CatalogItem; brand: string; onCheck: Props["onCheck"] }) {
+  const grade = gradeFor(item.s);
+  return (
+    <li className="look">
+      <div className="look-photo">
+        <ProductImage
+          className="look-img"
+          src={item.i}
+          alt={`${brand} ${item.n}`}
+          material={parseComposition(item.m).fibres[0]?.material}
+          category={item.c}
+          swatchKey={item.u}
+        />
+        <span className={`grade-chip grade-${grade}`} aria-label={`Grade ${grade}, fibre score ${item.s}`}>
+          {grade}
+        </span>
+      </div>
+      <p className="look-brand">
+        ✶ {brand} ✶ <span className="look-fit">{FIT_LABEL[item.f]}</span>
+      </p>
+      <p className="look-name">{item.n}</p>
+      <p className="look-comp">{item.m}</p>
+      <div className="look-actions">
+        <a className="text-link" href={item.u} target="_blank" rel="noopener noreferrer">
+          See the piece
+        </a>
+        <button type="button" className="text-link" onClick={() => onCheck(item.m, item.c)}>
+          Grade it
+        </button>
+      </div>
+    </li>
   );
 }
 

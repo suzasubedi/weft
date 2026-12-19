@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_BY_ID, transparencyPercent } from "../data/brands";
 import { parseComposition } from "./parseComposition";
-import { BLEND_PENALTY, gradeFor, scoreItem } from "./score";
+import { AVERAGE_TRANSPARENCY, BLEND_PENALTY, gradeFor, scoreItem } from "./score";
 
 const score = (label: string, brandId?: string) =>
   scoreItem(parseComposition(label).fibres, brandId ? BRAND_BY_ID[brandId] : null)!;
@@ -46,11 +46,21 @@ describe("scoreItem", () => {
     expect(score("80% polyester 20% elastane").blendPenalty).toBe(0);
   });
 
-  it("mixes in brand transparency at 30%", () => {
+  it("nudges by brand transparency around the average brand, at most ±7", () => {
     const hm = BRAND_BY_ID.hm;
     const result = score("100% organic cotton", "hm");
     expect(result.brandScore).toBe(transparencyPercent(hm));
-    expect(result.total).toBe(Math.round(74 * 0.7 + transparencyPercent(hm) * 0.3));
+    expect(result.brandNudge).toBe(Math.min(7, Math.round(0.3 * (transparencyPercent(hm) - AVERAGE_TRANSPARENCY))));
+    expect(result.total).toBe(74 + result.brandNudge);
+    expect(score("100% organic cotton", "shein").brandNudge).toBe(-7);
+  });
+
+  it("never lets a brand drag a good fibre down more than a few points", () => {
+    for (const id of ["patagonia", "zara", "primark"]) {
+      const r = score("100% organic cotton", id);
+      expect(r.grade).toBe("B");
+      expect(Math.abs(r.total - 74) <= 3).toBe(true);
+    }
   });
 
   it("can move an item's grade depending on the brand", () => {

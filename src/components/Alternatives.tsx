@@ -99,7 +99,6 @@ function SwapCard({ pick }: { pick: Pick }) {
         <ProductImage
           className="swap-img"
           src={item.i}
-          lookupUrl={item.i ? undefined : item.u}
           alt=""
           material={parseComposition(item.m).fibres[0]?.material}
           category={item.c}

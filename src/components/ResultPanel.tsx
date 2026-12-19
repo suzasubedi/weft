@@ -2,7 +2,7 @@ import type { Brand } from "../data/brands";
 import type { Category, Fit } from "../data/alternatives";
 import type { ParsedComposition } from "../lib/parseComposition";
 import type { ProductInfo } from "../lib/productPage";
-import { GRADE_BANDS, WEIGHTS, type ScoreResult } from "../lib/score";
+import { AVERAGE_TRANSPARENCY, GRADE_BANDS, type ScoreResult } from "../lib/score";
 import { whyGrade } from "../lib/whyGrade";
 import { Alternatives } from "./Alternatives";
 import { ProductImage } from "./ProductImage";
@@ -16,9 +16,11 @@ interface Props {
   fit: Fit | "";
   product: ProductInfo | null;
   composition: string;
+  /** Set when the typed text was read by the trained label model rather than the rules. */
+  modelRead?: { label: string; flagged: boolean } | null;
 }
 
-export function ResultPanel({ parsed, result, brand, category, fit, product, composition }: Props) {
+export function ResultPanel({ parsed, result, brand, category, fit, product, composition, modelRead }: Props) {
   if (!result) {
     return (
       <div className="spread spread-empty" aria-live="polite">
@@ -90,7 +92,7 @@ export function ResultPanel({ parsed, result, brand, category, fit, product, com
               <dt>Fibres</dt>
               <dd>
                 {result.materialScore}
-                <small>{brand ? `${WEIGHTS.material * 100}% of the grade` : "The whole grade"}</small>
+                <small>{brand ? "The base of the grade" : "The whole grade"}</small>
               </dd>
             </div>
             <div>
@@ -99,7 +101,7 @@ export function ResultPanel({ parsed, result, brand, category, fit, product, com
                 {result.brandScore ?? "–"}
                 <small>
                   {brand
-                    ? `${WEIGHTS.brand * 100}% of the grade`
+                    ? `${result.brandNudge > 0 ? "+" : result.brandNudge < 0 ? "−" : "±"}${Math.abs(result.brandNudge)} on the grade (average brand: ${AVERAGE_TRANSPARENCY})`
                     : product?.brandName
                       ? `${product.brandName} isn't in the index`
                       : "No brand picked"}
@@ -168,6 +170,12 @@ export function ResultPanel({ parsed, result, brand, category, fit, product, com
             </li>
           )}
           {!concern && result.syntheticShare === 0 && <li>A strong label. The kindest thing now is to wear it for years.</li>}
+          {modelRead && (
+            <li className="model-note">
+              Read with the trained label model as <strong>{modelRead.label}</strong>
+              {modelRead.flagged ? ". It wasn't fully sure, so check it." : "."}
+            </li>
+          )}
           {parsed.warnings.map((w) => (
             <li key={w} className="is-warning">
               {w}

@@ -31,10 +31,12 @@ interface Props {
   composition: string;
   onCompositionChange: (value: string) => void;
   onProductRead: (info: ProductInfo) => void;
+  /** A link or photo couldn't be read: clear the previous piece. */
+  onReadFailed: () => void;
 }
 
 export function LabelInput(props: Props) {
-  const { brandId, onBrandChange, category, onCategoryChange, fit, onFitChange, composition, onCompositionChange, onProductRead } =
+  const { brandId, onBrandChange, category, onCategoryChange, fit, onFitChange, composition, onCompositionChange, onProductRead, onReadFailed } =
     props;
   const [mode, setMode] = useState<Mode>("type");
   const base = useId();
@@ -73,8 +75,8 @@ export function LabelInput(props: Props) {
       </div>
 
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${mode}`} className="mode-panel">
-        {mode === "link" && <ProductLinkReader onRead={onProductRead} />}
-        {mode === "photo" && <PhotoReader onRead={onCompositionChange} />}
+        {mode === "link" && <ProductLinkReader onRead={onProductRead} onFail={onReadFailed} />}
+        {mode === "photo" && <PhotoReader onRead={onCompositionChange} onFail={onReadFailed} />}
         {mode === "type" && (
           <div className="examples">
             <p className="examples-title">Start from a familiar piece</p>

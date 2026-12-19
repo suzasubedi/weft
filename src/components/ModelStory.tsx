@@ -1,3 +1,4 @@
+import { SITE } from "../site";
 import { BROWSER, BY_QUALITY, CASCADE, REVIEW_FLAG, SYSTEMS, TEST_LABELS, TILT, UPPER_BOUND } from "../data/modelResults";
 
 /** "The Label Reader": how the photo reader's model works and how well, for people curious about the ML. */
@@ -99,6 +100,10 @@ export function ModelStory() {
           <p className="section-deck">
             "Snap the label" runs a model trained to read care labels: faded print, ten languages, shell and lining. It
             runs on your device, so the photo never leaves it. Here's how it works, and how well.
+          </p>
+          <p className="byline">
+            Model, data engine and evaluation by {SITE.author.name} ·{" "}
+            <a href={REPO}>code and reports</a> · <a href={SITE.author.linkedin}>LinkedIn</a>
           </p>
         </div>
 

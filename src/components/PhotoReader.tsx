@@ -1,5 +1,6 @@
 import { useId, useState, type ChangeEvent, type DragEvent } from "react";
 import { extractComposition } from "../lib/extractComposition";
+import { rulesReadWell, withoutCertifications } from "../lib/typedLabel";
 import type { Pass } from "../lib/ocr";
 import { toLabelText } from "../ml/labelText";
 import type { Reading } from "../ml/reader";
@@ -8,6 +9,8 @@ import { ModelReadout, type ModelResult } from "./ModelReadout";
 
 interface Props {
   onRead: (composition: string) => void;
+  /** Nothing usable was read: clear the previous piece so its grade doesn't linger. */
+  onFail: () => void;
 }
 
 type Status =
@@ -34,7 +37,7 @@ const STEP: Record<Pass, (straightened: boolean) => string> = {
   turned: () => "Trying the label turned the other way",
 };
 
-export function PhotoReader({ onRead }: Props) {
+export function PhotoReader({ onRead, onFail }: Props) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [result, setResult] = useState<ModelResult | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -54,6 +57,7 @@ export function PhotoReader({ onRead }: Props) {
     }
     setResult({ reading, text, source, usedFallback, version, ms, passes, skew });
     if (!composition) {
+      onFail();
       setStatus({
         kind: "error",
         message:
@@ -65,6 +69,7 @@ export function PhotoReader({ onRead }: Props) {
     }
     // Flagged and unsure: don't overwrite the form with a guess. Offer it instead.
     if (!usedFallback && reading.needsReview && reading.confidence < UNSURE) {
+      onFail();
       setStatus({ kind: "unsure", guess: composition });
       return;
     }
@@ -75,11 +80,19 @@ export function PhotoReader({ onRead }: Props) {
   /** Run the trained model on pasted label text. */
   async function readText(text: string) {
     setStatus({ kind: "reading", progress: 1, step: "Reading the label" });
+    // Tidy text the rules read fully goes straight in, exactly as "Type it" does (lib/typedLabel.ts).
+    const tidy = withoutCertifications(text);
+    if (rulesReadWell(tidy)) {
+      setResult(null);
+      onRead(tidy);
+      setStatus({ kind: "done" });
+      return;
+    }
     const { loadReader } = await import("../ml/loadReader");
     const reader = await loadReader();
     const t0 = performance.now();
-    const reading = reader.read(text);
-    finish(reading, text, "text", reader.version, performance.now() - t0);
+    const reading = reader.read(tidy);
+    finish(reading, tidy, "text", reader.version, performance.now() - t0);
   }
 
   /**
@@ -126,6 +139,7 @@ export function PhotoReader({ onRead }: Props) {
         void ocr.close();
       }
     } catch {
+      onFail();
       setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
     }
   }
@@ -145,6 +159,7 @@ export function PhotoReader({ onRead }: Props) {
     try {
       await readText(pasted);
     } catch {
+      onFail();
       setStatus({ kind: "error", message: "Couldn't load the label reader. Check your connection and try again." });
     }
   }

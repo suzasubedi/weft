@@ -70,16 +70,21 @@ describe("parseComposition", () => {
     expect(result.warnings.some((w) => w.includes('"yak"'))).toBe(true);
   });
 
-  it("combines multi-part labels", () => {
+  it("combines multi-part labels, the main fabric counting most", () => {
+    // A lining counts a quarter as much as the shell: 100 : 25.
     const result = parseComposition("Shell: 100% polyester. Lining: 100% cotton");
-    expect(result.fibres.map((f) => f.percent)).toEqual([50, 50]);
+    expect(result.fibres.map((f) => [f.material.id, f.percent])).toEqual([
+      ["polyester", 80],
+      ["cotton", 20],
+    ]);
     expect(result.warnings[0]).toMatch(/several parts/);
   });
 
-  it("merges the same fibre listed twice", () => {
+  it("merges the same fibre listed twice, a trim counting a tenth", () => {
+    // Body 70 cotton + 30 polyester; rib (trim) 100 cotton × 0.1 = 10 more cotton: 80 : 30.
     expect(ids("Body: 70% cotton 30% polyester. Rib: 100% cotton")).toEqual([
-      ["cotton", 85],
-      ["polyester", 15],
+      ["cotton", 72.7],
+      ["polyester", 27.3],
     ]);
   });
 

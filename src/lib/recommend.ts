@@ -134,13 +134,46 @@ export function linkWords(url?: string): string {
   }
 }
 
-let loading: Promise<Recommender | null> | null = null;
+let catalogLoading: Promise<Catalog | null> | null = null;
+let recommenderLoading: Promise<Recommender | null> | null = null;
 
 /** Loads public/catalog.json once per visit. Resolves to null if it isn't there. */
-export function loadRecommender(): Promise<Recommender | null> {
-  loading ??= fetch("/catalog.json")
+export function loadCatalog(): Promise<Catalog | null> {
+  catalogLoading ??= fetch("/catalog.json")
     .then((res) => (res.ok ? (res.json() as Promise<Catalog>) : null))
-    .then((catalog) => (catalog && catalog.items.length > 0 ? new Recommender(catalog) : null))
+    .then((catalog) => (catalog && catalog.items.length > 0 ? catalog : null))
     .catch(() => null);
-  return loading;
+  return catalogLoading;
+}
+
+/** The recommender over the full catalogue, built once. */
+export function loadRecommender(): Promise<Recommender | null> {
+  recommenderLoading ??= loadCatalog().then((catalog) => (catalog ? new Recommender(catalog) : null));
+  return recommenderLoading;
+}
+
+/** Only grade B or better makes the lookbook. */
+const MIN_LOOKBOOK = 65;
+
+/**
+ * A lookbook selection: in each garment type, the best-scoring pieces (B or better) with a photo,
+ * one per brand, alternating women's and men's so both are shown.
+ */
+export function lookbookPicks(catalog: Catalog, perCategory = 4): CatalogItem[] {
+  const out: CatalogItem[] = [];
+  const categories = [...new Set(catalog.items.map((i) => i.c))];
+  for (const c of categories) {
+    const pool = catalog.items.filter((i) => i.c === c && i.i && i.s >= MIN_LOOKBOOK).sort((a, b) => b.s - a.s);
+    const brands = new Set<number>();
+    const picked: CatalogItem[] = [];
+    for (const want of ["women", "men", "unisex", "women", "men", "unisex", "women", "men"] as const) {
+      const next = pool.find((i) => !brands.has(i.b) && (i.f === want || (want !== "unisex" && i.f === "unisex")));
+      if (!next) continue;
+      brands.add(next.b);
+      picked.push(next);
+      if (picked.length === perCategory) break;
+    }
+    out.push(...picked);
+  }
+  return out;
 }

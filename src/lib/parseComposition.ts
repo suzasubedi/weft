@@ -37,13 +37,72 @@ export function matchMaterial(name: string): Material | undefined {
   return undefined;
 }
 
-/** Remove section labels like "Shell:" or "Main fabric:" and tidy whitespace. */
-function clean(input: string): { text: string; hadSections: boolean } {
-  const lower = input.toLowerCase().replace(/[()]/g, " ");
-  const sectionPattern = /\b[a-z][a-z ]{1,24}:/g;
-  const hadSections = (lower.match(sectionPattern) ?? []).length > 1;
-  const text = lower.replace(sectionPattern, " ").replace(/\s+/g, " ").trim();
-  return { text, hadSections };
+/**
+ * How much each part of a garment counts. The main fabric is most of what you wear and
+ * what the garment is judged on; a lining is a thin inner layer, a filling sits inside, and
+ * trims are small. Documented on the Methodology page.
+ */
+export const PART_WEIGHTS: { pattern: RegExp; weight: number; name: string }[] = [
+  { pattern: /\b(lining|sleeve lining|pocket lining|inner)\b/, weight: 0.25, name: "lining" },
+  { pattern: /\b(filling|padding|insulation|wadding|fill)\b/, weight: 0.5, name: "filling" },
+  { pattern: /\b(trim|trims|contrast|rib|ribbing|pocket|pockets|collar|cuffs|embroidery)\b/, weight: 0.1, name: "trim" },
+];
+
+function partWeight(label: string): number {
+  return PART_WEIGHTS.find((p) => p.pattern.test(label))?.weight ?? 1;
+}
+
+/** Split a label into its parts ("Shell: …", "Lining: …") and tidy whitespace. */
+function clean(input: string): { segments: { text: string; weight: number }[]; hadSections: boolean } {
+  const lower = input
+    .toLowerCase()
+    .replace(/[()]/g, " ")
+    // "Shell 100% nylon, Lining 100% polyester": mark the parts as sections, as with a colon.
+    .replace(/\b(outer shell|shell|lining|filling|padding|insulation|main fabric|body|trim|contrast)\s+(?=\d)/g, "$1: ");
+  const sectionPattern = /\b([a-z][a-z ]{1,24}):/g;
+  const labels = [...lower.matchAll(sectionPattern)];
+  const hadSections = labels.length > 1;
+  const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
+  if (!hadSections) {
+    const text = tidy(lower.replace(sectionPattern, " "));
+    return { segments: text ? [{ text, weight: 1 }] : [], hadSections };
+  }
+  const segments: { text: string; weight: number }[] = [];
+  const before = tidy(lower.slice(0, labels[0].index));
+  if (/\d\s*%/.test(before)) segments.push({ text: before, weight: 1 });
+  labels.forEach((m, i) => {
+    const end = i + 1 < labels.length ? labels[i + 1].index : lower.length;
+    segments.push({ text: tidy(lower.slice(m.index + m[0].length, end)), weight: partWeight(m[1]) });
+  });
+  return { segments: segments.filter((seg) => seg.text), hadSections };
+}
+
+/** The fibre/percentage pairs in one part of a label. */
+function readSegment(input: string): { name: string; percent: number }[] {
+  let text = input;
+  // Shop pages write prose: "190gsm single jersey made from 60% recycled cotton and 40% recycled
+  // polyester". When the words before the first percentage aren't a fibre, they're a lead-in, not
+  // a fibre name, so start reading at the first percentage.
+  const firstPercent = text.search(/\d{1,3}(?:[.,]\d+)?\s*%/);
+  if (firstPercent > 0) {
+    const lead = text.slice(0, firstPercent);
+    const leadNumber = lead.search(/\d/);
+    const beforeNumber = (leadNumber >= 0 ? lead.slice(0, leadNumber) : lead).replace(/[^a-z\s\-']/g, " ").trim();
+    const nameFirst = !!matchMaterial(lead.replace(/[^a-z\s\-']/g, " ").trim().split(/\s+/).slice(-3).join(" "));
+    if (!nameFirst && !matchMaterial(beforeNumber)) text = text.slice(firstPercent);
+  }
+  const percentFirst = /^\d/.test(text);
+  const pattern = percentFirst
+    ? new RegExp(`${NUMBER}\\s*%\\s*${NAME}`, "g")
+    : new RegExp(`${NAME}\\s*${NUMBER}\\s*%`, "g");
+  const out: { name: string; percent: number }[] = [];
+  for (const match of text.matchAll(pattern)) {
+    const [, a, b] = match;
+    const name = (percentFirst ? b : a).replace(/\band\b/g, " ").trim();
+    const percent = toNumber(percentFirst ? a : b);
+    if (name) out.push({ name, percent });
+  }
+  return out;
 }
 
 function toNumber(raw: string) {
@@ -57,21 +116,12 @@ function toNumber(raw: string) {
  */
 export function parseComposition(input: string): ParsedComposition {
   const warnings: string[] = [];
-  const { text, hadSections } = clean(input);
-  if (!text) return { fibres: [], unknown: [], warnings };
+  const { segments, hadSections } = clean(input);
+  if (segments.length === 0) return { fibres: [], unknown: [], warnings };
+  const text = segments.map((seg) => seg.text).join(" ");
 
-  const percentFirst = /^\d/.test(text);
-  const pattern = percentFirst
-    ? new RegExp(`${NUMBER}\\s*%\\s*${NAME}`, "g")
-    : new RegExp(`${NAME}\\s*${NUMBER}\\s*%`, "g");
-
-  const raw: { name: string; percent: number }[] = [];
-  for (const match of text.matchAll(pattern)) {
-    const [, a, b] = match;
-    const name = (percentFirst ? b : a).replace(/\band\b/g, " ").trim();
-    const percent = toNumber(percentFirst ? a : b);
-    if (name) raw.push({ name, percent });
-  }
+  const raw: { name: string; percent: number; weight: number }[] = [];
+  for (const segment of segments) raw.push(...readSegment(segment.text).map((r) => ({ ...r, weight: segment.weight })));
 
   // A bare fibre name with no percentages, e.g. "linen".
   if (raw.length === 0) {
@@ -86,8 +136,9 @@ export function parseComposition(input: string): ParsedComposition {
 
   // Merge duplicates (e.g. two parts both containing cotton) and split known from unknown.
   const known = new Map<string, FibreShare>();
+  const weighted = new Map<string, number>();
   const unknown: { name: string; percent: number }[] = [];
-  for (const { name, percent } of raw) {
+  for (const { name, percent, weight } of raw) {
     const material = matchMaterial(name);
     if (!material) {
       unknown.push({ name, percent });
@@ -96,14 +147,20 @@ export function parseComposition(input: string): ParsedComposition {
     const existing = known.get(material.id);
     if (existing) existing.labelPercent += percent;
     else known.set(material.id, { material, percent: 0, labelPercent: percent });
+    weighted.set(material.id, (weighted.get(material.id) ?? 0) + percent * weight);
   }
 
   const fibres = [...known.values()];
   const labelTotal = raw.reduce((sum, r) => sum + r.percent, 0);
-  const knownTotal = fibres.reduce((sum, f) => sum + f.labelPercent, 0);
+  const knownTotal = fibres.reduce((sum, f) => sum + (weighted.get(f.material.id) ?? 0), 0);
+  const weightedParts = segments.some((seg) => seg.weight < 1);
 
   if (hadSections && labelTotal > 101) {
-    warnings.push("This label has several parts (like shell and lining). They're combined and weighted equally by percentage.");
+    warnings.push(
+      weightedParts
+        ? "This label has several parts. The main fabric counts most: a filling counts half as much, a lining a quarter."
+        : "This label has several parts (like shell and lining). They're combined by percentage.",
+    );
   } else if (Math.abs(labelTotal - 100) > 1) {
     warnings.push(`The percentages add up to ${round(labelTotal)}%, not 100%. They've been scaled to fit.`);
   }
@@ -112,7 +169,7 @@ export function parseComposition(input: string): ParsedComposition {
     warnings.push(`No data yet for ${names}, so ${unknown.length === 1 ? "it's" : "they're"} left out of the score.`);
   }
 
-  for (const f of fibres) f.percent = knownTotal > 0 ? round((f.labelPercent / knownTotal) * 100) : 0;
+  for (const f of fibres) f.percent = knownTotal > 0 ? round(((weighted.get(f.material.id) ?? 0) / knownTotal) * 100) : 0;
   fibres.sort((a, b) => b.percent - a.percent);
 
   return { fibres, unknown, warnings };

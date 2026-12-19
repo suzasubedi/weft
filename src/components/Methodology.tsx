@@ -1,4 +1,5 @@
-import { BLEND_PENALTY, BLEND_THRESHOLD, GRADE_BANDS, WEIGHTS } from "../lib/score";
+import { AVERAGE_TRANSPARENCY, BLEND_PENALTY, BLEND_THRESHOLD, BRAND_CAP, BRAND_RATE, GRADE_BANDS } from "../lib/score";
+import { PART_WEIGHTS } from "../lib/parseComposition";
 
 export function Methodology() {
   return (
@@ -25,8 +26,19 @@ export function Methodology() {
           </p>
           <h3>The brand</h3>
           <p>
-            Pick a brand and its Fashion Transparency Index score is mixed in: {WEIGHTS.material * 100}% fibres,{" "}
-            {WEIGHTS.brand * 100}% transparency. Fibres count for more because they're what you can see and choose.
+            Pick a brand and its Fashion Transparency Index score nudges the grade: each point above or below the average
+            indexed brand ({AVERAGE_TRANSPARENCY}%) adds or takes off {BRAND_RATE} points, at most {BRAND_CAP}. So a brand can
+            move a grade a little but never outweigh the fibres.
+          </p>
+          <p>
+            The index measures how much a brand discloses about its supply chain, not how well it behaves. Big brands
+            publish a lot, so Zara scores above Patagonia here, which says more about disclosure than about practice.
+            That's why it's only a nudge.
+          </p>
+          <h3>Garments with several parts</h3>
+          <p>
+            The main fabric counts most. {PART_WEIGHTS.map((p) => `A ${p.name} counts ${p.weight * 100}%`).join(", ")} as
+            much, so a recycled lining can't lift a coat made of high-impact wool.
           </p>
           <h3>The grades</h3>
           <ul className="grade-key">

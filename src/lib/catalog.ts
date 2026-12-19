@@ -111,8 +111,13 @@ export function toCatalogItem(
   if (!composition) return { skip: "no composition", needsPage: pageComposition === undefined };
 
   const parsed = parseComposition(composition);
-  const known = parsed.fibres.reduce((sum, f) => sum + f.percent, 0);
-  if (parsed.fibres.length === 0 || parsed.unknown.length > 0 || known < 90) return { skip: "unreadable composition" };
+  // The percentages as printed must add up to about 100% per part: a composition read only in part
+  // ("33% recycled cotton." from a longer list) would otherwise be scaled up and over-scored.
+  // A label with several parts (shell, lining) adds up to 100% per part.
+  const printed = parsed.fibres.reduce((sum, f) => sum + f.labelPercent, 0);
+  const parts = Math.max(1, Math.round(printed / 100));
+  if (parsed.fibres.length === 0 || parsed.unknown.length > 0 || Math.abs(printed - 100 * parts) > 3 * parts)
+    return { skip: "unreadable composition" };
   const result = scoreItem(parsed.fibres);
   if (!result) return { skip: "unreadable composition" };
 
@@ -126,7 +131,7 @@ export function toCatalogItem(
   return {
     item: {
       b: brandIndex,
-      n: p.title.trim(),
+      n: cleanTitle(p.title),
       c: category,
       f: fit,
       m: composition.replace(/\s*\n\s*/g, ". "),
@@ -141,7 +146,7 @@ export function toCatalogItem(
 
 /** Underwear, accessories and the like: not things the site grades. */
 const NOT_CLOTHING =
-  /\b(gift ?card|bag|tote|backpack|hat|cap|beanie|scarf|sock|socks|underwear|brief|briefs|boxer|boxers|thong|bralette|bikini|swim|mask|blanket|towel|candle|bottle|mug|sticker|poster|patch|repair|insurance|shipping|sample)\b/i;
+  /\b(neck ?warmer|headband|glove|gloves|mitten|mittens|gift ?card|bag|tote|backpack|hat|cap|beanie|scarf|sock|socks|underwear|brief|briefs|boxer|boxers|thong|bralette|bikini|swim|mask|blanket|towel|candle|bottle|mug|sticker|poster|patch|repair|insurance|shipping|sample)\b/i;
 
 /** Tags that describe the product (fit, style, collection), not shop bookkeeping. */
 export function usefulTags(tags: string[]): string[] {
@@ -211,4 +216,9 @@ export function curatedItems(firstBrandIndex: number): { brands: CatalogBrand[];
     });
   }
   return { brands, items };
+}
+
+/** Shop titles carry sale notes ("Sun Shirt - FINAL SALE"); keep the product's name. */
+export function cleanTitle(title: string): string {
+  return title.replace(/\s*[-–|]\s*(final sale|sale|last chance|online exclusive)\s*$/i, "").trim();
 }

@@ -3,11 +3,14 @@ import type { ProductInfo } from "../lib/productPage";
 
 interface Props {
   onRead: (info: ProductInfo) => void;
+  onFail: () => void;
 }
 
 type Status = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string } | { kind: "done"; message: string };
 
-export function ProductLinkReader({ onRead }: Props) {
+const TRY_INSTEAD = "Snap the label or type what it says instead.";
+
+export function ProductLinkReader({ onRead, onFail }: Props) {
   const [link, setLink] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const inputId = useId();
@@ -25,11 +28,17 @@ export function ProductLinkReader({ onRead }: Props) {
       const res = await fetch(`/api/product?url=${encodeURIComponent(link.trim())}`);
       const body = (await res.json().catch(() => ({}))) as ProductInfo & { error?: string };
       if (res.status === 404 && !body.error) throw new Error("Product links need the server part of the app, which this host doesn't run.");
-      if (body.name || body.brandId) onRead(body);
       if (!res.ok) throw new Error(body.error ?? "Couldn't read that page.");
+      // Only a page with a composition replaces the piece on screen. A name alone (or a page that
+      // isn't a product at all) would pair the old grade with the new name.
+      if (!body.composition) {
+        throw new Error(`Read ${body.name ? `"${body.name}"` : "the page"}, but it doesn't list the fibres.`);
+      }
+      onRead(body);
       setStatus({ kind: "done", message: `Read ${body.name ?? "the page"}. Check the composition below.` });
     } catch (err) {
-      setStatus({ kind: "error", message: (err as Error).message });
+      onFail();
+      setStatus({ kind: "error", message: `${(err as Error).message} ${TRY_INSTEAD}` });
     }
   }
 
@@ -52,7 +61,7 @@ export function ProductLinkReader({ onRead }: Props) {
       </div>
       <p id={statusId} className={`hint${status.kind === "error" ? " is-error" : ""}`} aria-live="polite">
         {status.kind === "idle" || status.kind === "loading"
-          ? "Works with most clothing shops. Fills in the brand, fibres and photo from the product page."
+          ? "Works with many smaller shops. Big stores such as Zara and H&M block it; for those, snap the label or type it."
           : status.message}
       </p>
     </form>

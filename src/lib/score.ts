@@ -1,8 +1,23 @@
-import { transparencyPercent, type Brand } from "../data/brands.js";
+import { BRANDS, transparencyPercent, type Brand } from "../data/brands.js";
 import type { FibreShare } from "./parseComposition.js";
 
-/** How much each part counts in the combined score. Documented on the Methodology page. */
-export const WEIGHTS = { material: 0.7, brand: 0.3 } as const;
+/**
+ * The brand nudges the fibre score; it can't outweigh it. Each point of supply-chain
+ * transparency above or below the average indexed brand moves the score by BRAND_RATE,
+ * capped at ±BRAND_CAP. Transparency measures how much a brand discloses, not how well it
+ * behaves, so it is kept small. Documented on the Methodology page.
+ */
+export const BRAND_RATE = 0.3;
+export const BRAND_CAP = 7;
+
+/** Average transparency of the brands in the index, the point where a brand adds nothing. */
+export const AVERAGE_TRANSPARENCY =
+  Math.round((BRANDS.reduce((sum, b) => sum + transparencyPercent(b), 0) / BRANDS.length) * 10) / 10;
+
+/** Points a brand adds (+) or takes off (−). */
+export function brandNudge(transparency: number): number {
+  return Math.max(-BRAND_CAP, Math.min(BRAND_CAP, Math.round(BRAND_RATE * (transparency - AVERAGE_TRANSPARENCY))));
+}
 
 /** Points taken off when a garment mixes synthetic and non-synthetic fibres. */
 export const BLEND_PENALTY = 5;
@@ -28,6 +43,8 @@ export interface ScoreResult {
   materialScore: number;
   /** Brand transparency, 0–100, or null when no brand is picked. */
   brandScore: number | null;
+  /** Points the brand added or took off (0 without a brand). */
+  brandNudge: number;
   /** The headline number. */
   total: number;
   grade: Grade;
@@ -50,10 +67,8 @@ export function scoreItem(fibres: FibreShare[], brand?: Brand | null): ScoreResu
 
   const materialScore = clamp(round(weighted - blendPenalty));
   const brandScore = brand ? transparencyPercent(brand) : null;
-  const total =
-    brandScore === null
-      ? materialScore
-      : clamp(round(materialScore * WEIGHTS.material + brandScore * WEIGHTS.brand));
+  const nudge = brandScore === null ? 0 : brandNudge(brandScore);
+  const total = clamp(materialScore + nudge);
 
   // "Drag" = how far below the midpoint a fibre scores, times how much of the garment it is.
   const drag = (f: FibreShare) => (50 - f.material.score) * f.percent;
@@ -65,6 +80,7 @@ export function scoreItem(fibres: FibreShare[], brand?: Brand | null): ScoreResu
   return {
     materialScore,
     brandScore,
+    brandNudge: nudge,
     total,
     grade: gradeFor(total),
     blendPenalty,

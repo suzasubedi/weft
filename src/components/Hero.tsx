@@ -3,7 +3,6 @@ import type { FibreShare } from "../lib/parseComposition";
 import type { ProductInfo } from "../lib/productPage";
 import { GRADE_BANDS, type ScoreResult } from "../lib/score";
 import { SITE } from "../site";
-import { ALTERNATIVES } from "../data/alternatives";
 import { BRANDS } from "../data/brands";
 import { COVER_PHOTO, photoUrl } from "../data/photos";
 import { ProductImage } from "./ProductImage";
@@ -20,7 +19,7 @@ interface Props {
 
 const CONTENTS = [
   { href: "#check", name: "The Fitting Room", line: "Grade any piece in seconds" },
-  { href: "#lookbook", name: "The Lookbook", line: `${ALTERNATIVES.length} pieces worth buying` },
+  { href: "#lookbook", name: "The Lookbook", line: "The best-graded pieces from good brands" },
   { href: "#fibres", name: "The Fibre Edit", line: "From organic linen to nylon" },
   { href: "#brands", name: "Who's Telling?", line: `${BRANDS.length} brands, ranked on openness` },
 ];
