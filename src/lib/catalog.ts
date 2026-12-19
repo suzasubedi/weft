@@ -11,7 +11,7 @@ import { extractComposition } from "./extractComposition.js";
 import { parseComposition } from "./parseComposition.js";
 import { htmlToText } from "./productPage.js";
 import { scoreItem } from "./score.js";
-import { colourWords } from "./styleWords.js";
+import { colourWords, styleTokens } from "./styleWords.js";
 
 export interface CatalogBrand {
   name: string;
@@ -138,7 +138,7 @@ export function toCatalogItem(
       s: result.materialScore,
       u: url,
       ...(image ? { i: sizedImage(image) } : {}),
-      t: [type, ...usefulTags(tags)].join(" ").slice(0, 240),
+      t: [type, ...usefulTags(tags), ...descriptionStyle(bodyText)].join(" ").slice(0, 300),
       ...(colours.size ? { k: [...colours] } : {}),
     },
   };
@@ -221,4 +221,22 @@ export function curatedItems(firstBrandIndex: number): { brands: CatalogBrand[];
 /** Shop titles carry sale notes ("Sun Shirt - FINAL SALE"); keep the product's name. */
 export function cleanTitle(title: string): string {
   return title.replace(/\s*[-–|]\s*(final sale|sale|last chance|online exclusive)\s*$/i, "").trim();
+}
+
+/** Words that describe how a piece looks, as product descriptions use them. */
+const STYLE_VOCAB = new Set(
+  (
+    "mini midi maxi wrap slip sequin satin lace floral stripe check plaid knit ribbed rib cable denim jean cargo wide " +
+    "straight slim skinny loose oversized crop sleeveless puff collar button pleat pleated tiered smock smocked shirred " +
+    "ruffle frill crew turtleneck hoodie zip quilted padded corduroy jersey fleece poplin twill velvet sheer broderie " +
+    "halter strappy bodycon flare flared bootcut mom boyfriend utility trench bomber blazer cardigan vest tank cami " +
+    "longline balloon tie belted drawstring tailored"
+  ).split(" "),
+);
+
+/** Style words from a product description, e.g. "a tiered midi dress with puff sleeves" → tiered midi puff. */
+export function descriptionStyle(text: string): string[] {
+  const out = new Set<string>();
+  for (const w of styleTokens(text.slice(0, 1500))) if (STYLE_VOCAB.has(w)) out.add(w);
+  return [...out].slice(0, 12);
 }

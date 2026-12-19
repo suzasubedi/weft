@@ -4,6 +4,7 @@ import type { Category, Fit } from "./data/alternatives";
 import { parseComposition } from "./lib/parseComposition";
 import { rulesReadWell, withoutCertifications } from "./lib/typedLabel";
 import type { ProductInfo } from "./lib/productPage";
+import { productFromSnapshot, snapshotFromHash } from "./lib/shopSnapshot";
 import { scoreItem } from "./lib/score";
 import { SITE } from "./site";
 import { Nav } from "./components/Nav";
@@ -73,6 +74,27 @@ export function App() {
     setFit(info.fit ?? "");
   }
 
+  function readFailed(fromLink?: ProductInfo | null) {
+    // A failed link or photo must not leave the previous piece's grade on screen. What a link
+    // still tells us (garment type, who it's for) is kept, so swaps can be shown.
+    setProduct(fromLink ?? null);
+    setComposition("");
+    if (fromLink?.category) setCategory(fromLink.category);
+    setFit(fromLink?.fit ?? "");
+  }
+
+  // Arriving from the "Grade it in Weft" bookmark: the shop page's details are in the #hash.
+  useEffect(() => {
+    const snap = snapshotFromHash(window.location.hash);
+    if (!snap) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    const info = productFromSnapshot(snap);
+    if (info.composition) applyProduct(info);
+    else readFailed(info.category ? info : null);
+    setTimeout(goToCheck, 300);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function checkComposition(value: string, cat?: Category) {
     setProduct(null);
     setComposition(value);
@@ -117,11 +139,7 @@ export function App() {
                   setComposition(value);
                 }}
                 onProductRead={applyProduct}
-                onReadFailed={() => {
-                  // A failed link or photo must not leave the previous piece's grade on screen.
-                  setProduct(null);
-                  setComposition("");
-                }}
+                onReadFailed={readFailed}
               />
               <ResultPanel
                 parsed={parsed}

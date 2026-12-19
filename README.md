@@ -52,6 +52,8 @@ The name lives in `src/site.ts` (and the `<title>` in `index.html`), so renaming
 
 - **Read a care-label photo.** OCR runs in the browser with Tesseract.js, so the photo never leaves the device. A tested extractor picks the composition out of messy, multilingual label text (keeping only lines with a percentage and a known fibre, dropping translations and fixing common OCR slips like `1OO%`), then shows it for the user to check.
 - **Read a product link.** A small serverless function fetches the shop's page and pulls out the product name, brand, photo and composition from schema.org data, visible text or embedded page data, in that order. It's hardened against SSRF (see below).
+- **"Grade it in Weft" bookmark for big stores.** Zara, H&M and Reserved block servers from reading their pages, but not the shopper's own browser. The bookmark runs on the product page you have open, takes the product's own composition fields (not the "you may also like" pieces), name, photo and structured data, and opens Weft with them in the address's #hash, which never leaves the browser. On a phone, a screenshot of the composition goes through the photo reader instead.
+- **Labels in other languages.** Finnish, Swedish, German, Polish, Spanish and French fibre and part names ("94% polyesteri", "Vuori: 100% viskoosi", "Bio-Baumwolle") are translated before matching, and lines repeating the same composition in other languages are kept once.
 - **Lower-impact picks.** Real products from brands rated Good or Great, matched by garment type and scored with the same engine, shown only when they beat your item.
 - **Label parser** that reads the formats real labels use: percent-first or name-first, decimal commas, trade names (Tencel, Econyl, Lycra), multi-part labels (`Shell: … Lining: …`) and bare fibre names. Unknown fibres are left out and flagged rather than guessed.
 - **Transparent scoring** with every number in two plain data files, so anyone can audit or change the method.
@@ -82,7 +84,7 @@ Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35, E < 35.
 
 The Lookbook and swaps come from `public/catalog.json`, built by `npm run catalog` from the public product feeds of brands rated Good or Great by Good On You (about 690 products, each with its shop photo). Pieces without a photo show a drawing of the right garment type, never another product's photo.
 
-Ranking: same garment type, cut for the same person (or unisex), fibre score at least 5 points higher, then TF-IDF similarity of style words (name, product type, tags, the link's folder names) so a broderie blouse gets broderie blouses; at most one pick per brand. `src/data/alternatives.ts` adds 21 hand-picked products from brands without a product feed (Armedangels, Patagonia, Pure Waste, Nudie Jeans), each composition copied from the product's own page. Products sell out, so rebuild the catalogue every few months.
+Ranking: same garment type, cut for the same person (or unisex), grade C or better and a higher fibre score, then TF-IDF similarity of style words (name, product type, tags, style words from the description, and the link's words, with Finnish, Swedish and German compounds split: "paljettiminimekko" is a sequin mini dress) so a broderie blouse gets broderie blouses. Up to six picks, at most two per brand, colourways of one piece counted once. When a shop's page can't be read, the link alone still finds swaps, from grade B or better. `src/data/alternatives.ts` adds 21 hand-picked products from brands without a product feed (Armedangels, Patagonia, Pure Waste, Nudie Jeans), each composition copied from the product's own page. Products sell out, so rebuild the catalogue every few months.
 
 ### Product links and security
 
@@ -100,7 +102,7 @@ Known gap: the DNS check and the request resolve separately, so DNS rebinding is
 
 ## Tech
 
-React 19 + TypeScript, built with Vite, tested with Vitest, OCR with Tesseract.js (lazy-loaded so it adds nothing to the first page load), one Vercel Function for product links. Parsing, scoring, extraction, image clean-up, the recommender and the URL safety checks are plain functions separate from the UI, covered by about 140 unit tests, plus 79 Python tests for the ML pipeline.
+React 19 + TypeScript, built with Vite, tested with Vitest, OCR with Tesseract.js (lazy-loaded so it adds nothing to the first page load), one Vercel Function for product links. Parsing, scoring, extraction, image clean-up, the recommender and the URL safety checks are plain functions separate from the UI, covered by about 150 unit tests, plus 79 Python tests for the ML pipeline.
 
 ```
 api/product.ts      Vercel Function: GET /api/product?url=…

@@ -1,4 +1,5 @@
 import { ALTERNATIVES, type Alternative, type Category, type Fit } from "../data/alternatives.js";
+import { linkStemWords } from "./styleWords.js";
 import { parseComposition } from "./parseComposition.js";
 import { gradeFor, scoreItem, type Grade } from "./score.js";
 
@@ -208,7 +209,8 @@ export function guessCategoryFromUrl(url: string): Category | null {
   for (const segment of segments.reverse()) {
     for (const [category, words] of LINK_WORDS) if (words.includes(segment)) return category;
   }
-  return null;
+  // Compound product names in the slug: "paljettiminimekko" → sequin mini dress.
+  return guessCategory(linkStemWords(url));
 }
 
 /** Guess the garment type from a product name, e.g. "Relaxed Fit Linen Shirt" → "shirt". */
@@ -254,6 +256,7 @@ export function guessFit(url: string, name = "", statedGender = ""): Fit | undef
   if (women && !men) return "women";
   if (men && !women) return "men";
   if (/\bunisex\b/.test(name.toLowerCase())) return "unisex";
-  if (WOMEN_GARMENTS.some((g) => new RegExp(`\\b${g}s?\\b`).test(name.toLowerCase()))) return "women";
+  const garmentText = `${name} ${linkStemWords(url)}`.toLowerCase();
+  if (WOMEN_GARMENTS.some((g) => new RegExp(`\\b${g}s?\\b`).test(garmentText))) return "women";
   return undefined;
 }

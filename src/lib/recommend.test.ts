@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG_BRANDS, curatedItems, toCatalogItem, usefulTags, type Catalog, type ShopifyProduct } from "./catalog";
 import { Recommender, linkWords } from "./recommend";
-import { styleTokens } from "./styleWords";
+import { linkStemWords, styleTokens } from "./styleWords";
 
 const KOWTOW = CATALOG_BRANDS.findIndex((b) => b.name === "Kowtow");
 const MUD = CATALOG_BRANDS.findIndex((b) => b.name === "MUD Jeans");
@@ -70,6 +70,11 @@ describe("turning a shop feed into catalogue items", () => {
 });
 
 describe("style words", () => {
+  it("splits the compound words shops put in links", () => {
+    expect(linkStemWords("https://www.reserved.com/fi/fi/paljettiminimekko-027me-33x").split(" ").sort()).toEqual(["dress", "mini", "sequin"]);
+    expect(linkStemWords("https://www.zalando.de/strickkleid-abc.html")).toBe("knit dress");
+  });
+
   it("folds synonyms, link words and plurals together", () => {
     expect(styleTokens("Eyelet Blouses")).toEqual(["broderie", "blouse"]);
     expect(styleTokens(linkWords("https://www.ginatricot.com/fi/vaatteet/housut/collegehousut/cargo-stripe-trousers-332276700"))).toEqual([
@@ -128,10 +133,24 @@ describe("the recommender", () => {
     expect(picks.every((p) => p.item.c === "trousers" && p.item.f !== "men")).toBe(true);
   });
 
-  it("only offers pieces with clearly better fibres, one per brand", () => {
+  it("only offers pieces with clearly better fibres, graded C or better, at most two per brand", () => {
     const { picks } = rec.recommend({ category: "shirt", fit: "women", fibreScore: 22, name: "Linen shirt" });
-    for (const p of picks) expect(p.gain >= 5).toBe(true);
-    expect(new Set(picks.map((p) => p.item.b)).size).toBe(picks.length);
+    for (const p of picks) expect(p.gain >= 5 && p.item.s >= 50).toBe(true);
+    const perBrand = new Map<number, number>();
+    for (const p of picks) perBrand.set(p.item.b, (perBrand.get(p.item.b) ?? 0) + 1);
+    expect([...perBrand.values()].every((n) => n <= 2)).toBe(true);
     expect(rec.recommend({ category: "shirt", fibreScore: 99 }).picks).toEqual([]);
+  });
+
+  it("still finds swaps from the link alone when the shop's page can't be read", () => {
+    const { picks } = rec.recommend({
+      category: "trousers",
+      fit: "women",
+      fibreScore: null,
+      url: "https://www.ginatricot.com/fi/vaatteet/housut/collegehousut/cargo-stripe-trousers-332276700",
+    });
+    expect(picks.length > 0).toBe(true);
+    expect(picks[0].item.n).toBe("Cargo Sweatpants");
+    for (const p of picks) expect(p.item.s >= 65).toBe(true);
   });
 });

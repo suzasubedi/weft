@@ -22,6 +22,19 @@ interface Props {
 
 export function ResultPanel({ parsed, result, brand, category, fit, product, composition, modelRead }: Props) {
   if (!result) {
+    // A link we couldn't read the fibres from still says what the piece is: show swaps for it.
+    if (product && category) {
+      return (
+        <div className="spread spread-empty" aria-live="polite">
+          <p className="empty-title">No grade for this one yet.</p>
+          <p className="empty-sub">
+            We couldn't find the fibres on the shop's page. If it has a composition section, open it and use the
+            bookmark again. Or snap the label, screenshot the composition, or type it.
+          </p>
+          <Alternatives category={category} fibreScore={null} fit={fit} productName={product.name} productUrl={product.url} />
+        </div>
+      );
+    }
     return (
       <div className="spread spread-empty" aria-live="polite">
         <p className="empty-title">Nothing on the rail yet.</p>

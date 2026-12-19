@@ -98,3 +98,27 @@ describe("parseComposition", () => {
     expect(parseComposition("   ")).toEqual({ fibres: [], unknown: [], warnings: [] });
   });
 });
+
+describe("labels in other languages", () => {
+  const read = (t: string) => parseComposition(t).fibres.map((f) => [f.material?.name, f.percent]);
+  it("reads Finnish, with its word endings", () => {
+    expect(read("95% polyesteri, 5% elastaani")).toEqual([["Polyester", 95], ["Elastane", 5]]);
+    expect(read("100 % puuvillaa")).toEqual([["Cotton", 100]]);
+    expect(read("100% luomupuuvilla")).toEqual([["Organic cotton", 100]]);
+  });
+  it("reads Finnish parts: päällinen is the shell, vuori the lining", () => {
+    expect(read("Päällinen: 70% kierrätettyä polyesteriä, 30% villaa. Vuori: 100% viskoosi")).toEqual([
+      ["Recycled polyester", 56],
+      ["Wool", 24],
+      ["Viscose / rayon", 20],
+    ]);
+  });
+  it("reads Swedish and German", () => {
+    expect(read("60% bomull, 40% återvunnen polyester")).toEqual([["Cotton", 60], ["Recycled polyester", 40]]);
+    expect(read("Obermaterial: 98% Bio-Baumwolle, 2% Elasthan")).toEqual([["Organic cotton", 98], ["Elastane", 2]]);
+  });
+  it("leaves words that only contain a fibre name alone", () => {
+    expect(read("100% online exclusive")).toEqual([]);
+    expect(read("50% Lindex member price")).toEqual([]);
+  });
+});

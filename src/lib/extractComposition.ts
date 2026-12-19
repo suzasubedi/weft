@@ -1,4 +1,4 @@
-import { parseComposition } from "./parseComposition.js";
+import { parseComposition, toEnglishFibres } from "./parseComposition.js";
 
 /**
  * Pull the fibre composition out of messy text: OCR output from a care-label photo,
@@ -24,7 +24,8 @@ export function extractComposition(rawText: string): string | null {
     if (parsed.fibres.length === 0) continue;
 
     const cleaned = keepFibreSegments(line);
-    const key = cleaned.toLowerCase().replace(/[^a-z0-9%]/g, "");
+    // "60% COTON" and "60% ALGODÓN" repeat "60% COTTON" in other languages: one line is enough.
+    const key = toEnglishFibres(cleaned.toLowerCase()).replace(/[^a-z0-9%]/g, "");
     if (seen.has(key)) continue;
     seen.add(key);
     kept.push(cleaned);
@@ -50,10 +51,19 @@ export function fixOcrDigits(text: string): string {
  * "percent + name" segment down to the part before the first slash.
  */
 function keepFibreSegments(line: string): string {
-  return line
-    .split(/(?=\b\d{1,3}(?:[.,]\d+)?\s*%)/)
+  const segments = line.split(/(?=\b\d{1,3}(?:[.,]\d+)?\s*%)/);
+  // Leading words before the first percentage ("Composition and care Material:") go, unless
+  // they name a part of the garment ("Shell:", "Vuori:").
+  if (segments.length > 1 && !/\d\s*%/.test(segments[0]) && !PART_WORD.test(toEnglishFibres(segments[0].toLowerCase()))) {
+    segments.shift();
+  }
+  return segments
     .map((segment) => segment.split(/\s[/\-–]\s/)[0].trim())
-    .filter(Boolean)
+    // On a shop page a fibre line sits next to prices and sale tags ("-30%"): keep only the
+    // percentages that name a fibre, and the part names between them.
+    .filter((segment) => segment && (!/\d\s*%/.test(segment) || parseComposition(segment).fibres.length > 0))
     .join(" ")
     .replace(/[,;]\s*$/, "");
 }
+
+const PART_WORD = /\b(shell|outer|lining|filling|padding|insulation|main|body|trim|contrast|rib|sleeves?|pocket|collar|cuffs)\b/;

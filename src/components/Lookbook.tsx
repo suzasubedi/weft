@@ -78,7 +78,7 @@ function LookCard({ item, brand, onCheck }: { item: CatalogItem; brand: string; 
       <p className="look-brand">
         ✶ {brand} ✶ <span className="look-fit">{FIT_LABEL[item.f]}</span>
       </p>
-      <p className="look-name">{item.n}</p>
+      <p className="look-name">{item.n.replace(/^(women's|men's|womens|mens)\s+/i, "")}</p>
       <p className="look-comp">{item.m}</p>
       <div className="look-actions">
         <a className="text-link" href={item.u} target="_blank" rel="noopener noreferrer">

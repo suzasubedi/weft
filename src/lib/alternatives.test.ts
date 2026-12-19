@@ -134,5 +134,7 @@ describe("trousers", () => {
     expect(guessCategoryFromUrl("https://shop.example/sv/dam/byxor/x")).toBe("trousers");
     expect(guessCategoryFromUrl("https://shop.example/de/damen/blusen/x")).toBe("shirt");
     expect(guessCategoryFromUrl("https://shop.example/p/123")).toBeNull();
+    expect(guessCategoryFromUrl("https://www.reserved.com/fi/fi/paljettiminimekko-027me-33x")).toBe("dress");
+    expect(guessFit("https://www.reserved.com/fi/fi/paljettiminimekko-027me-33x")).toBe("women");
   });
 });

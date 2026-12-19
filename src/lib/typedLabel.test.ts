@@ -32,8 +32,9 @@ describe("labels a tester typed (Dec 2026)", () => {
     expect(fibres("Cotton 60% Polyester 40%")).toEqual({ cotton: 60, polyester: 40 });
   });
 
-  it("hands foreign and misspelled names to the model, and tidy text to the rules", () => {
-    for (const t of ["Baumwolle 100%", "100% C0TTON", "algodón"]) expect(rulesReadWell(t), t).toBe(false);
+  it("hands misspelled names to the model, and tidy text (in any language the rules know) to the rules", () => {
+    for (const t of ["100% C0TTON", "Bawelna 100%"]) expect(rulesReadWell(t), t).toBe(false);
+    for (const t of ["Baumwolle 100%", "95% polyesteri, 5% elastaani", "algodón"]) expect(rulesReadWell(t), t).toBe(true);
     for (const t of ["60% cotton, 40% polyester", "100% organic cotton", "Shell 100% nylon, Lining 100% polyester, Filling 90% down 10% feathers"])
       expect(rulesReadWell(t), t).toBe(true);
   });

@@ -31,8 +31,8 @@ interface Props {
   composition: string;
   onCompositionChange: (value: string) => void;
   onProductRead: (info: ProductInfo) => void;
-  /** A link or photo couldn't be read: clear the previous piece. */
-  onReadFailed: () => void;
+  /** A link or photo couldn't be read: clear the previous piece, keeping what the link says if anything. */
+  onReadFailed: (fromLink?: ProductInfo | null) => void;
 }
 
 export function LabelInput(props: Props) {
@@ -76,7 +76,7 @@ export function LabelInput(props: Props) {
 
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${mode}`} className="mode-panel">
         {mode === "link" && <ProductLinkReader onRead={onProductRead} onFail={onReadFailed} />}
-        {mode === "photo" && <PhotoReader onRead={onCompositionChange} onFail={onReadFailed} />}
+        {mode === "photo" && <PhotoReader onRead={onCompositionChange} onFail={() => onReadFailed(null)} />}
         {mode === "type" && (
           <div className="examples">
             <p className="examples-title">Start from a familiar piece</p>

@@ -52,10 +52,45 @@ function partWeight(label: string): number {
   return PART_WEIGHTS.find((p) => p.pattern.test(label))?.weight ?? 1;
 }
 
+/**
+ * Fibre and part names in the languages Weft's shoppers meet most (Finnish, Swedish, German,
+ * Polish, Spanish, French), turned into English before matching. Finnish words take endings
+ * ("puuvillaa"), so those match on the stem. Compounds come first: "luomupuuvilla" is organic cotton.
+ */
+const TRANSLATIONS: [string, string][] = [
+  ["luomupuuvill\\p{L}*|bio-?baumwoll\\p{L}*", "organic cotton"],
+  ["merinovill\\p{L}*", "merino wool"],
+  ["kierrätet\\p{L}*|återvunn\\p{L}*|recycelt\\p{L}*|recyclé\\p{L}*|reciclad\\p{L}*", "recycled"],
+  ["luomu|ekologisk\\p{L}*", "organic"],
+  ["puuvill\\p{L}*|bomull|baumwoll\\p{L}*|bawełn\\p{L}*|algodón|algodon|coton", "cotton"],
+  ["polyester\\p{L}+|poliester\\p{L}*|poliéster", "polyester"],
+  ["elastaan\\p{L}*|elastan|elasthan", "elastane"],
+  ["viskoos\\p{L}*|viskos\\p{L}*|wiskoz\\p{L}*", "viscose"],
+  ["polyamid\\p{L}*|poliamid\\p{L}*|nailon\\p{L}*", "polyamide"],
+  ["akryyl\\p{L}*|akryl|akryl\\p{L}+|acrylique|acrílico", "acrylic"],
+  ["villa\\p{L}?|ull|wolle|wełn\\p{L}*|laine|lana", "wool"],
+  ["pellava\\p{L}*|leinen|lin|lino", "linen"],
+  ["silkki\\p{L}*|siden|seide|soie|seda|jedwab\\p{L}*", "silk"],
+  ["kashmir\\p{L}*|kaschmir|cachemire", "cashmere"],
+  ["hamppu\\p{L}*|hampa|hanf|chanvre", "hemp"],
+  ["modaali\\p{L}*", "modal"],
+  ["polyuretaan\\p{L}*", "polyurethane"],
+  ["vuori|foder|futter|doublure|forro", "lining"],
+  ["päällinen|päällyskangas|yttertyg|obermaterial|tissu principal", "shell"],
+  ["täyte|vaddering|füllung|rembourrage", "filling"],
+].map(([pattern, english]) => [pattern, english]);
+
+const TRANSLATION_PATTERNS = TRANSLATIONS.map(
+  ([pattern, english]) => [new RegExp(`(?<!\\p{L})(?:${pattern})(?!\\p{L})`, "gu"), english] as const,
+);
+
+export function toEnglishFibres(text: string): string {
+  return TRANSLATION_PATTERNS.reduce((t, [re, english]) => t.replace(re, english), text);
+}
+
 /** Split a label into its parts ("Shell: …", "Lining: …") and tidy whitespace. */
 function clean(input: string): { segments: { text: string; weight: number }[]; hadSections: boolean } {
-  const lower = input
-    .toLowerCase()
+  const lower = toEnglishFibres(input.toLowerCase())
     .replace(/[()]/g, " ")
     // "Shell 100% nylon, Lining 100% polyester": mark the parts as sections, as with a colon.
     .replace(/\b(outer shell|shell|lining|filling|padding|insulation|main fabric|body|trim|contrast)\s+(?=\d)/g, "$1: ");

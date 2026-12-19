@@ -3,6 +3,7 @@ import type { Category, Fit } from "../data/alternatives.js";
 import { guessCategory, guessCategoryFromUrl, guessFit } from "./alternatives.js";
 import { extractComposition } from "./extractComposition.js";
 import { matchMaterial } from "./parseComposition.js";
+import { stemWords } from "./styleWords.js";
 
 export interface ProductInfo {
   url: string;
@@ -67,9 +68,9 @@ export function parseProductPage(html: string, url: string): ProductInfo {
 
   const image = absoluteImage(imageOf(product?.image) ?? metaContent(html, "og:image") ?? metaContent(html, "twitter:image"), url);
   const info: ProductInfo = { url, name, brandName, brandId, ...(image ? { image } : {}) };
-  const category = (name ? guessCategory(name) : null) ?? guessCategoryFromUrl(url);
+  const category = (name ? guessCategory(name) ?? guessCategory(stemWords(name)) : null) ?? guessCategoryFromUrl(url);
   if (category) info.category = category;
-  const fit = guessFit(url, name ?? "", statedGender(product));
+  const fit = guessFit(url, `${name ?? ""} ${name ? stemWords(name) : ""}`, statedGender(product));
   if (fit) info.fit = fit;
 
   // 1. Structured data: a "Composition" property (Zara and others list it per garment part),

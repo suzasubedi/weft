@@ -146,3 +146,57 @@ function singular(w: string): string {
   if (w.endsWith("s") && !w.endsWith("ss") && w.length > 3) return w.slice(0, -1);
   return w;
 }
+
+/**
+ * Parts of compound words that shops put in product links ("paljettiminimekko" is Finnish for
+ * "sequin mini dress"), with the English style words they stand for. Finnish, Swedish and
+ * German glue words together, so a link's slug is one long word. Longest parts are tried first.
+ */
+export const LINK_STEMS: [string, string[]][] = [
+  // Finnish
+  ["paitapusero", ["blouse"]], ["kauluspaita", ["shirt"]], ["villapaita", ["sweater", "knit"]], ["collegepaita", ["sweatshirt"]],
+  ["collegehousut", ["sweatpant", "trouser"]], ["legginsit", ["legging"]], ["shortsit", ["shorts"]], ["huppari", ["hoodie"]],
+  ["t-paita", ["tee"]], ["tpaita", ["tee"]], ["mekko", ["dress"]], ["hame", ["skirt", "dress"]], ["housut", ["trouser"]],
+  ["farkut", ["jean"]], ["farkku", ["jean"]], ["pusero", ["blouse"]], ["toppi", ["top"]], ["neule", ["knit", "sweater"]],
+  ["takki", ["jacket"]], ["paljetti", ["sequin"]], ["pitsi", ["lace"]], ["satiini", ["satin"]], ["kukka", ["floral"]],
+  ["raita", ["stripe"]], ["ruutu", ["check"]], ["kietaisu", ["wrap"]], ["hihaton", ["sleeveless"]], ["juhla", ["party"]],
+  ["pitka", ["long"]], ["lyhyt", ["short"]], ["mini", ["mini"]], ["midi", ["midi"]], ["maxi", ["maxi"]], ["neulottu", ["knit"]],
+  // Swedish
+  ["klanning", ["dress"]], ["kjol", ["skirt", "dress"]], ["byxor", ["trouser"]], ["blus", ["blouse"]], ["trojа", ["sweater"]],
+  ["troja", ["sweater"]], ["jacka", ["jacket"]], ["kappa", ["coat"]], ["paljett", ["sequin"]], ["spets", ["lace"]],
+  // German
+  ["kleid", ["dress"]], ["bluse", ["blouse"]], ["hemd", ["shirt"]], ["jacke", ["jacket"]], ["mantel", ["coat"]],
+  ["pailletten", ["sequin"]], ["spitze", ["lace"]], ["strick", ["knit"]], ["hose", ["trouser"]],
+];
+
+/**
+ * English style words hidden in a product link's compound words:
+ * ".../paljettiminimekko-027me-33x" → "sequin mini dress".
+ */
+export function linkStemWords(url?: string): string {
+  if (!url) return "";
+  let path = "";
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return "";
+  }
+  return stemWords(path);
+}
+
+/** The same for any text, such as a product name in Finnish: "Paljettiminimekko" → "sequin dress mini". */
+export function stemWords(text: string): string {
+  const path = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const out: string[] = [];
+  for (const word of path.split(/[^a-z]+/)) {
+    if (word.length < 4) continue;
+    let rest = word;
+    for (const [stem, english] of [...LINK_STEMS].sort((a, b) => b[0].length - a[0].length)) {
+      if (rest.includes(stem)) {
+        out.push(...english);
+        rest = rest.replace(stem, " ");
+      }
+    }
+  }
+  return out.join(" ");
+}

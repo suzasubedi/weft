@@ -47,3 +47,16 @@ MACHINE WASH 30°`;
     expect(extractComposition("WASH AT 30\nDO NOT TUMBLE DRY")).toBeNull();
   });
 });
+
+describe("shop page text", () => {
+  it("drops the heading in front of the fibres but keeps part names", () => {
+    expect(extractComposition("Koostumus ja hoito Materiaali: 95% polyesteri, 5% elastaani")).toBe("95% polyesteri, 5% elastaani");
+    expect(extractComposition("Shell: 100% wool")).toBe("Shell: 100% wool");
+  });
+});
+
+describe("fibres next to prices", () => {
+  it("leaves sale tags out", () => {
+    expect(extractComposition("39,99 € -30% Materiaali: 95% polyesteri, 5% elastaani")).toBe("95% polyesteri, 5% elastaani");
+  });
+});

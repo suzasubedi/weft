@@ -185,7 +185,6 @@ export function PhotoReader({ onRead, onFail }: Props) {
         className="visually-hidden"
         type="file"
         accept="image/*"
-        capture="environment"
         disabled={reading}
         aria-describedby={statusId}
         onChange={onChange}
@@ -201,9 +200,9 @@ export function PhotoReader({ onRead, onFail }: Props) {
         onDrop={onDrop}
       >
         <span className="drop-title">
-          {reading ? `${status.step}… ${Math.round(status.progress * 100)}%` : "Take a photo of the care label"}
+          {reading ? `${status.step}… ${Math.round(status.progress * 100)}%` : "Photo of the care label, or a screenshot"}
         </span>
-        <span className="drop-sub">{reading ? "Hold tight" : "Or drop an image here"}</span>
+        <span className="drop-sub">{reading ? "Hold tight" : "On a shop's page? Screenshot the composition and add it here. Or drop an image."}</span>
         {reading && (
           <span className="drop-progress" aria-hidden="true">
             <span style={{ width: `${Math.round(status.progress * 100)}%` }} />

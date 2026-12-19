@@ -16,17 +16,24 @@
  */
 import type { Category, Fit } from "../data/alternatives.js";
 import type { Catalog, CatalogBrand, CatalogItem } from "./catalog.js";
-import { colourWords, styleTokens } from "./styleWords.js";
+import { colourWords, linkStemWords, styleTokens } from "./styleWords.js";
 
 export const MIN_GAIN = 5;
+/** Never suggest a piece graded below C: a swap from E to D isn't worth buying for. */
+export const MIN_PICK_SCORE = 50;
+/** When the piece's fibres are unknown, only suggest pieces graded B or better. */
+export const MIN_UNKNOWN_SCORE = 65;
 /** Similarity at or above this counts as "same look". Tuned on reports/recommender.md. */
 export const CLOSE = 0.3;
+/** Below this a piece shares almost no style with the query: shown only to reach three picks. */
+const MIN_SIMILARITY = 0.15;
 const COLOUR_BONUS = 0.08;
 
 export interface Query {
   category: Category;
   fit?: Fit | "";
-  fibreScore: number;
+  /** The piece's fibre score, or null when its fibres couldn't be read. */
+  fibreScore: number | null;
   /** Product name, if a link was read. */
   name?: string;
   /** Product link; its folders often name the style ("…/collegehousut/…"). */
@@ -59,8 +66,8 @@ export class Recommender {
     return this.catalog.items.length;
   }
 
-  recommend(query: Query, k = 3): { picks: Pick[]; close: boolean } {
-    const text = `${query.name ?? ""} ${query.name ?? ""} ${linkWords(query.url)}`;
+  recommend(query: Query, k = 6): { picks: Pick[]; close: boolean } {
+    const text = `${query.name ?? ""} ${query.name ?? ""} ${linkWords(query.url)} ${linkStemWords(query.url)}`;
     const q = this.vectorise(styleTokens(text));
     const qColours = colourWords(text);
 
@@ -68,21 +75,33 @@ export class Recommender {
     this.catalog.items.forEach((item, i) => {
       if (item.c !== query.category) return;
       if (!fitsFor(item.f, query.fit)) return;
-      const gain = item.s - query.fibreScore;
-      if (gain < MIN_GAIN) return;
+      if (query.fibreScore === null ? item.s < MIN_UNKNOWN_SCORE : item.s < MIN_PICK_SCORE) return;
+      const gain = query.fibreScore === null ? 0 : item.s - query.fibreScore;
+      if (query.fibreScore !== null && gain < MIN_GAIN) return;
       const { cosine, shared } = dot(q, this.vectors[i]);
       const colour = item.k?.some((c) => qColours.has(c)) ? COLOUR_BONUS : 0;
       scored.push({ item, brand: this.catalog.brands[item.b], similarity: cosine + colour, gain, shared });
     });
-    scored.sort((a, b) => b.similarity - a.similarity || b.gain - a.gain);
+    // Similarity first; among equally similar pieces, the better-made one.
+    scored.sort((a, b) => b.similarity - a.similarity || b.item.s - a.item.s);
 
+    // Variety: first the best match from each brand, then second matches, then (only to reach
+    // three picks) pieces that share no style words at all.
     const picks: Pick[] = [];
-    const brands = new Set<number>();
+    const perBrand = new Map<number, number>();
+    for (const round of [1, 2]) {
+      for (const p of scored) {
+        if (picks.length === k) break;
+        if (picks.includes(p) || (perBrand.get(p.item.b) ?? 0) >= round) continue;
+        if (picks.some((x) => sameProduct(x.item, p.item))) continue;
+        if (q.size > 0 && p.similarity < MIN_SIMILARITY) continue;
+        perBrand.set(p.item.b, (perBrand.get(p.item.b) ?? 0) + 1);
+        picks.push(p);
+      }
+    }
     for (const p of scored) {
-      if (brands.has(p.item.b)) continue;
-      brands.add(p.item.b);
-      picks.push(p);
-      if (picks.length === k) break;
+      if (picks.length >= Math.min(3, k)) break;
+      if (!picks.includes(p) && !picks.some((x) => x.item.b === p.item.b)) picks.push(p);
     }
     const hasStyle = q.size > 0;
     return { picks, close: !hasStyle || (picks[0]?.similarity ?? 0) >= CLOSE };
@@ -118,6 +137,15 @@ function dot(a: Map<string, number>, b: Map<string, number>): { cosine: number; 
     }
   }
   return { cosine: sum, shared };
+}
+
+/** Colourways of one product ("Marble Ava Mini Dress", "Gumdrop Ava Mini Dress") count once. */
+function sameProduct(a: CatalogItem, b: CatalogItem): boolean {
+  if (a.b !== b.b) return false;
+  const wa = new Set(styleTokens(a.n.replace(/\s[-–|]\s.*$/, "")));
+  const wb = new Set(styleTokens(b.n.replace(/\s[-–|]\s.*$/, "")));
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  return shared / Math.max(1, Math.min(wa.size, wb.size)) >= 0.75;
 }
 
 export function fitsFor(pick: Fit, wanted: Fit | "" | undefined): boolean {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES, type Category, type Fit } from "../data/alternatives";
 import { similarSearchUrl } from "../lib/alternatives";
+import { linkStemWords } from "../lib/styleWords";
 import { curatedItems } from "../lib/catalog";
 import { parseComposition } from "../lib/parseComposition";
 import { Recommender, loadRecommender, type Pick } from "../lib/recommend";
@@ -9,7 +10,8 @@ import { ProductImage } from "./ProductImage";
 
 interface Props {
   category: Category | "";
-  fibreScore: number;
+  /** The piece's fibre score, or null when its fibres couldn't be read. */
+  fibreScore: number | null;
   fit?: Fit | "";
   productName?: string;
   productUrl?: string;
@@ -51,16 +53,21 @@ export function Alternatives({ category, fibreScore, fit, productName, productUr
   }
 
   const { picks, close } = rec.recommend({ category, fit, fibreScore, name: productName, url: productUrl });
-  const search = productName ? similarSearchUrl(productName, fit, leadMaterialId) : null;
+  const searchName = productName ?? (productUrl ? linkStemWords(productUrl) : "");
+  const search = searchName ? similarSearchUrl(searchName, fit, leadMaterialId) : null;
   const label = CATEGORIES.find((c) => c.id === category)!.label.toLowerCase();
   const who = fit === "women" ? "women's " : fit === "men" ? "men's " : "";
 
   return (
     <section className="swap" aria-labelledby="swap-heading">
       <h3 id="swap-heading">The swap</h3>
-      {picks.length > 0 && productName && (
+      {picks.length > 0 && (productName || fibreScore === null) && (
         <p className="swap-lead">
-          {close ? "Same look, better fibres." : "Nothing in our catalogue looks quite like it. The closest we found:"}
+          {fibreScore === null
+            ? "We couldn't read this piece's fibres, so here are well-made pieces like it (grade B or better)."
+            : close
+              ? "Same look, better fibres."
+              : "Nothing in our catalogue looks quite like it. The closest we found:"}
         </p>
       )}
       {picks.length === 0 ? (
@@ -110,11 +117,11 @@ function SwapCard({ pick }: { pick: Pick }) {
         ✶ {brand.name} ✶ {fitLabel && <span className="look-fit">{fitLabel}</span>}
       </p>
       <a className="swap-name" href={item.u} target="_blank" rel="noopener noreferrer">
-        {item.n}
+        {item.n.replace(/^(women's|men's|womens|mens)\s+/i, "")}
       </a>
       <p className="swap-meta">{item.m}</p>
       <p className="swap-meta">
-        +{pick.gain} on fibres. Rated{" "}
+        {pick.gain > 0 ? `+${pick.gain} on fibres. ` : ""}Rated{" "}
         <a href={brand.rating.url} target="_blank" rel="noopener noreferrer">
           {brand.rating.label}
         </a>{" "}
