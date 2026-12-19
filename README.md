@@ -82,7 +82,7 @@ Grades: A ≥ 80, B ≥ 65, C ≥ 50, D ≥ 35, E < 35.
 
 The Lookbook and swaps come from `public/catalog.json`, built by `npm run catalog` from the public product feeds of brands rated Good or Great by Good On You (about 690 products, each with its shop photo). Pieces without a photo show a drawing of the right garment type, never another product's photo.
 
-`src/data/alternatives.ts` holds 11 hand-picked products across 8 garment types (from Pure Waste, Armedangels, MUD Jeans, Nudie Jeans and Patagonia). Each composition was copied from the product's own page and each link checked in October 2026. Picks are compared on fibre score only, because most small brands aren't in the Fashion Transparency Index. Products sell out, so re-check the list every few months; a test fails if any pick's composition stops parsing cleanly.
+Ranking: same garment type, cut for the same person (or unisex), fibre score at least 5 points higher, then TF-IDF similarity of style words (name, product type, tags, the link's folder names) so a broderie blouse gets broderie blouses; at most one pick per brand. `src/data/alternatives.ts` adds 21 hand-picked products from brands without a product feed (Armedangels, Patagonia, Pure Waste, Nudie Jeans), each composition copied from the product's own page. Products sell out, so rebuild the catalogue every few months.
 
 ### Product links and security
 
@@ -100,14 +100,19 @@ Known gap: the DNS check and the request resolve separately, so DNS rebinding is
 
 ## Tech
 
-React 19 + TypeScript, built with Vite, tested with Vitest, OCR with Tesseract.js (lazy-loaded so it adds nothing to the first page load), one Vercel Function for product links. Parsing, scoring, extraction, image and swatch selection and the URL safety checks are plain functions separate from the UI, covered by 61 unit tests.
+React 19 + TypeScript, built with Vite, tested with Vitest, OCR with Tesseract.js (lazy-loaded so it adds nothing to the first page load), one Vercel Function for product links. Parsing, scoring, extraction, image clean-up, the recommender and the URL safety checks are plain functions separate from the UI, covered by about 140 unit tests, plus 79 Python tests for the ML pipeline.
 
 ```
 api/product.ts      Vercel Function: GET /api/product?url=…
 server/             readProduct.ts (safe fetching) + tests
+scripts/            build-catalog.ts (npm run catalog: the swap catalogue)
+ml/                 Python: synthetic data engine, training, evaluation reports
+analysis/           the Zara eco-label study (SQL + Python)
 src/
-  data/             materials.ts, brands.ts, alternatives.ts
-  lib/              parseComposition, score, extractComposition, productPage, alternatives, ocr (+ tests)
+  data/             materials.ts, brands.ts, alternatives.ts, photos.ts
+  lib/              parseComposition, score, whyGrade, extractComposition, productPage, recommend,
+                    catalog, enhance, ocr (+ tests)
+  ml/               the label reader, ported to TypeScript
   components/       Nav, Hero, Ticker, LabelInput, ProductLinkReader, PhotoReader, ResultPanel, Alternatives,
                     Lookbook, FibreEdit, BrandIndex, Methodology, ProductImage, Garment, Swatch, RotatingBadge
   site.ts           the site's name and issue line
@@ -136,13 +141,14 @@ npm run build    # production build in dist/
 - To add or rescore a fibre, edit `src/data/materials.ts`. Aliases are matched as whole words, longest first, so `organic cotton` wins over `cotton`.
 - Run `npm test` after changing either file.
 
-## Ideas for next steps
+## Next steps
 
-- Pin the checked IP address when fetching product pages, to close the DNS rebinding gap.
-- Add rate limiting to the product-link function.
-- Let people suggest new lower-impact picks through a form.
-- Track a wardrobe and show its overall score.
-- Add the 2025 climate-focused transparency scores as a second brand metric.
+1. **Validate on real photos.** Every accuracy number above is on synthetic labels. Next is a test set of 50+ real care-label photos (different garments, lighting, angles, dark labels), labelled by hand, to report how the reader really performs and where it fails.
+2. **Benchmark against an LLM.** Run the same real and synthetic test sets through a vision-language model (photo in, composition out) and compare exact match, cost per label and speed with the 300 KB in-browser reader, to show where a small trained model is enough and where a large one is worth it.
+3. **Measure the swap recommender.** Coverage and precision@3 on real fast-fashion product names, plus more brands in the catalogue.
+4. **Extend the eco-label analysis** to more fast-fashion brands.
+
+Smaller website improvements: pin the checked IP address when fetching product pages (closing the DNS rebinding gap), and add rate limiting to the product-link function.
 
 ## Credits and licence
 
